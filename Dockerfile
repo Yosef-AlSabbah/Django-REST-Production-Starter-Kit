@@ -1,58 +1,42 @@
-# Use Python 3.13 slim image for production
-FROM python:3.13-slim as base
-
-# Set environment variables
+FROM python:3.13-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONHASHSEED=random \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    UV_CACHE_DIR=/tmp/uv-cache
-
-# Set work directory
+    VIRTUAL_ENV=/opt/venv \
+    PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        build-essential \
-        libpq-dev \
-        curl \
-        netcat-openbsd \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install uv for faster package management
-RUN pip install uv
-
-# Copy dependency files
+# Installs the locked dependencies. The environment lives outside /app so that
+# mounting the source during development does not hide it.
+FROM base AS builder
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_PYTHON_DOWNLOADS=never
+RUN pip install --no-cache-dir uv==0.11.32
 COPY pyproject.toml uv.lock ./
-
-# Install Python dependencies as root
 RUN uv sync --frozen --no-dev
 
-# Create non-root user
-RUN addgroup --system django \
-    && adduser --system --ingroup django django
-
-# Copy project files with proper ownership
-COPY --chown=django:django . .
-
-# Create necessary directories with proper ownership
-RUN mkdir -p /app/staticfiles /app/media /app/logs \
-    && chown -R django:django /app/staticfiles /app/media /app/logs
-
-# Copy entrypoint script
-COPY scripts/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
-
-# Switch to non-root user
-USER django
-
-# Expose port
+FROM builder AS development
+RUN uv sync --frozen
+COPY . .
 EXPOSE 8000
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 
-# Use entrypoint script
-ENTRYPOINT ["/entrypoint.sh"]
-
-# Default command
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "3", "--worker-class", "sync", "--worker-connections", "1000", "--max-requests", "1000", "--max-requests-jitter", "50", "--timeout", "30", "--keep-alive", "2", "--access-logfile", "-", "--error-logfile", "-", "core.wsgi:application"]
+FROM base AS production
+ENV DJANGO_SETTINGS_MODULE=core.settings.production
+RUN groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app --no-create-home app
+COPY --from=builder /opt/venv /opt/venv
+COPY . .
+# Collecting static files needs settings that load, not real secrets. These
+# values exist only while this instruction runs.
+RUN SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" \
+    POSTGRES_PASSWORD=unused-at-build-time \
+    REDIS_PASSWORD=unused-at-build-time \
+    ALLOWED_HOSTS=localhost \
+    python manage.py collectstatic --noinput \
+    && install -d -o app -g app /app/media
+USER app
+EXPOSE 8000
+CMD ["gunicorn", "--config", "config/gunicorn.conf.py", "core.wsgi:application"]

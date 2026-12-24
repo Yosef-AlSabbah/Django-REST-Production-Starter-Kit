@@ -9,6 +9,7 @@ missing or is a known placeholder.
 """
 
 import json
+import os
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -17,6 +18,10 @@ from pydantic import BeforeValidator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+# The development stack sets this to nothing, so that production values in .env
+# do not affect it.
+ENV_FILE = os.environ.get("ENV_FILE", str(BASE_DIR / ".env")) or None
 
 MIN_SECRET_KEY_LENGTH = 50
 MIN_PASSWORD_LENGTH = 12
@@ -51,7 +56,7 @@ class Settings(BaseSettings):
     """Environment variables understood by the project."""
 
     model_config = SettingsConfigDict(
-        env_file=BASE_DIR / ".env",
+        env_file=ENV_FILE,
         env_file_encoding="utf-8",
         case_sensitive=True,
         extra="ignore",

@@ -25,18 +25,6 @@ from rest_framework_simplejwt.views import (
 
 
 @require_http_methods(["GET"])
-def health_check(request):
-    """Health check endpoint for load balancers and monitoring."""
-    return JsonResponse(
-        {
-            "status": "healthy",
-            "service": f"{settings.PROJECT_NAME} API",
-            "version": "1.0.0",
-        }
-    )
-
-
-@require_http_methods(["GET"])
 def api_root(request):
     """API root endpoint with available endpoints."""
     return JsonResponse(
@@ -46,7 +34,7 @@ def api_root(request):
             "endpoints": {
                 "auth": "/api/auth/",
                 "docs": "/api/docs/",
-                "health": "/health/",
+                "health": "/health/ready/",
                 "admin": "/admin/",
             },
         }
@@ -56,8 +44,6 @@ def api_root(request):
 urlpatterns = [
     # Admin
     path("admin/", admin.site.urls),
-    # Health check
-    path("health/", health_check, name="health_check"),
     # API root
     path("api/", api_root, name="api_root"),
     # Authentication
