@@ -36,6 +36,7 @@ def test_email_content_stays_out_of_the_logs():
             tasks.send_email.apply_async(
                 args=("Subject", "secret-link", ["user@example.com"]),
                 connection=connection,
+                ignore_result=True,
             )
         finally:
             app.conf.task_always_eager = True
