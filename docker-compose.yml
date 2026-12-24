@@ -4,27 +4,23 @@ services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: app
-      POSTGRES_USER: app
-      POSTGRES_PASSWORD: app_password
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 30s
       timeout: 10s
       retries: 3
 
   redis:
     image: redis:8.0-alpine
-    command: redis-server --requirepass app_redis_password
+    command: redis-server --requirepass ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
     volumes:
       - redis_data:/data
-    ports:
-      - "6379:6379"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
@@ -38,6 +34,7 @@ services:
       dockerfile: Dockerfile
     environment:
       - DJANGO_SETTINGS_MODULE=core.settings.production
+    env_file: .env
     volumes:
       - ./media:/app/media
       - ./staticfiles:/app/staticfiles
@@ -57,6 +54,7 @@ services:
     command: celery -A core worker --loglevel=info --concurrency=4
     environment:
       - DJANGO_SETTINGS_MODULE=core.settings.production
+    env_file: .env
     volumes:
       - ./media:/app/media
     depends_on:

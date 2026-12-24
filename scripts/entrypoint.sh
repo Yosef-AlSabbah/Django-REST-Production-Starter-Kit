@@ -40,17 +40,6 @@ python manage.py migrate --noinput
 echo -e "${YELLOW}📊 Collecting static files...${NC}"
 python manage.py collectstatic --noinput --clear
 
-echo -e "${YELLOW}👤 Creating superuser if needed...${NC}"
-python manage.py shell << EOF
-from django.contrib.auth import get_user_model
-User = get_user_model()
-if not User.objects.filter(username='admin').exists():
-    User.objects.create_superuser('admin', 'admin@example.com', 'admin123')
-    print('Superuser created: admin/admin123')
-else:
-    print('Superuser already exists')
-EOF
-
 echo -e "${GREEN}🎯 Starting application...${NC}"
 
 # Execute the main command

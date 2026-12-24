@@ -26,8 +26,8 @@ RUN pip install uv
 # Copy dependency files
 COPY pyproject.toml uv.lock ./
 
-# Install Python dependencies (without dev dependencies for now to avoid django_extensions error)
-RUN uv sync --frozen --no-dev
+# Install Python dependencies, including the development group
+RUN uv sync --frozen
 
 # Create directories with proper permissions
 RUN mkdir -p /app/staticfiles /app/media /app/logs \
