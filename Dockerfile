@@ -26,7 +26,9 @@ CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 FROM base AS production
 ENV DJANGO_SETTINGS_MODULE=core.settings.production
 RUN groupadd --system --gid 10001 app \
-    && useradd --system --uid 10001 --gid app --no-create-home app
+    && useradd --system --uid 10001 --gid app --no-create-home app \
+    # Nothing is installed at run time, and pip bundles its own libraries.
+    && pip uninstall --yes --root-user-action=ignore pip
 COPY --from=builder /opt/venv /opt/venv
 COPY . .
 # Collecting static files needs settings that load, not real secrets. These
