@@ -706,7 +706,7 @@ requires-dist = [
     { name = "djoser", specifier = ">=2.3.1" },
     { name = "drf-spectacular", specifier = ">=0.28.0" },
     { name = "drf-standardized-responses", specifier = ">=0.1.4" },
-    { name = "gunicorn", specifier = ">=23.0.0" },
+    { name = "gunicorn", specifier = ">=25.1.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2.9" },
     { name = "pydantic-settings", specifier = ">=2.10.0" },
     { name = "whitenoise", extras = ["brotli"], specifier = ">=6.9.0" },

@@ -9,6 +9,8 @@ x-logging: &logging
 
 x-app: &app
   image: ${PROJECT_SLUG:-django-rest-starter}:${IMAGE_TAG:-latest}
+  # The release service builds the image; the others reuse it.
+  pull_policy: never
   env_file: .env
   environment: &app-environment
     DJANGO_SETTINGS_MODULE: core.settings.production
@@ -58,6 +60,7 @@ services:
   # Runs once per deployment: migrations and the optional administrator.
   release:
     <<: *app
+    pull_policy: missing
     build:
       context: .
       target: production
@@ -114,6 +117,7 @@ services:
   # Creates a self-signed certificate if none was provided.
   certificates:
     image: ${PROJECT_SLUG:-django-rest-starter}:${IMAGE_TAG:-latest}
+    pull_policy: never
     user: root
     command: ["sh", "scripts/ensure_certificate.sh", "/certificates"]
     network_mode: none

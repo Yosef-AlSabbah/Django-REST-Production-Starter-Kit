@@ -19,5 +19,8 @@ max_requests_jitter = 100
 # Heartbeats on a disk-backed directory can block a worker.
 worker_tmp_dir = "/dev/shm"
 
+# The management socket is not used and would need a writable home directory.
+control_socket_disable = True
+
 accesslog = "-"
 errorlog = "-"

@@ -78,6 +78,7 @@ services:
   # Restarts when a Python file changes.
   worker:
     <<: *app
+    pull_policy: never
     command: watchfiles --filter python "celery -A core worker --loglevel=info --concurrency=2" .
     depends_on:
       web:
