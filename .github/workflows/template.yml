@@ -1,0 +1,62 @@
+# Checks what a project looks like after scripts/init_project.py, which deletes
+# this workflow.
+name: Template
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: 0.11.32
+
+jobs:
+  init:
+    name: New project (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: with example
+            options: ""
+          - name: without example
+            options: --remove-example
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+        ports:
+          - 5432:5432
+    env:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: pipx install "uv==$UV_VERSION"
+      - run: python3 scripts/init_project.py "Order Service" $OPTIONS
+        env:
+          OPTIONS: ${{ matrix.options }}
+      - run: uv lock --check
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+      - run: uv run --frozen python manage.py makemigrations --check --dry-run
+        env:
+          DJANGO_SETTINGS_MODULE: core.settings.test
+      - run: uv run --frozen pytest

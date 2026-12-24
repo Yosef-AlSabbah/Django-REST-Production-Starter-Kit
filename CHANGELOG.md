@@ -18,6 +18,8 @@ worth applying to projects already made from the template.
 
 ### Added
 
+- `scripts/init_project.py`, which names a new project and removes template files
+- An example app, `notes`
 - A custom user model with email login, in place of Django's
 - Versioned routes under `/api/v1/`
 - Request limits, stricter for login, registration and password reset

@@ -65,6 +65,7 @@ ignore = [
 "core/settings/*.py" = ["F403", "F405"]
 "config/gunicorn.conf.py" = ["S108"]
 "core/settings/{development,test}.py" = ["S105"]
+"scripts/*.py" = ["S603"]
 "tests/*.py" = ["S101", "S105", "S106", "S603"]
 "**/migrations/*.py" = ["E501", "RUF"]
 
