@@ -37,7 +37,7 @@ def load(monkeypatch, **values):
     ],
 )
 def test_lists_accept_commas_and_json(monkeypatch, raw, expected):
-    assert load(monkeypatch, ALLOWED_HOSTS=raw).ALLOWED_HOSTS == expected
+    assert expected == load(monkeypatch, ALLOWED_HOSTS=raw).ALLOWED_HOSTS
 
 
 def test_example_file_loads_and_is_refused_in_production():

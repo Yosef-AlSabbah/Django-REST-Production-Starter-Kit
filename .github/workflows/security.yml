@@ -1,0 +1,48 @@
+name: Security
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  pull_request:
+    paths:
+      - .github/workflows/security.yml
+      - Dockerfile
+      - uv.lock
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: 0.11.32
+  # Pinned by digest: tags can be moved.
+  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  dependencies:
+    name: Python dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: pipx install "uv==$UV_VERSION"
+      - run: uv export --frozen --no-dev --no-emit-project --output-file requirements.txt --quiet
+      - run: uvx pip-audit==2.10.1 --requirement requirements.txt --disable-pip
+
+  image:
+    name: Production image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: docker build --target production --tag scan:latest .
+      - run: docker save scan:latest --output image.tar
+      - name: Scan for fixable high and critical vulnerabilities
+        run: >
+          docker run --rm --volume "$PWD/image.tar:/image.tar:ro" "$TRIVY_IMAGE"
+          image --input /image.tar --scanners vuln,secret --ignore-unfixed
+          --severity HIGH,CRITICAL --exit-code 1

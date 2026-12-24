@@ -23,13 +23,12 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "black>=25.1.0",
     "django-debug-toolbar>=5.2.0",
-    "flake8>=7.0.0",
-    "isort>=5.13.0",
+    "pre-commit>=4.0.0",
     "pytest>=8.0.0",
     "pytest-cov>=4.1.0",
     "pytest-django>=4.8.0",
+    "ruff>=0.15.0",
     "watchfiles>=1.0.0",
 ]
 
@@ -39,34 +38,35 @@ addopts = "--ds=core.settings.test --strict-markers"
 pythonpath = ["."]
 testpaths = ["tests"]
 
-[tool.black]
-line-length = 88
-target-version = ['py313']
-include = '\.pyi?$'
-extend-exclude = '''
-/(
-  # directories
-  \.eggs
-  | \.git
-  | \.hg
-  | \.mypy_cache
-  | \.tox
-  | \.venv
-  | build
-  | dist
-  | migrations
-)/
-'''
+[tool.ruff]
+target-version = "py313"
 
-[tool.isort]
-profile = "black"
-multi_line_output = 3
-line_length = 88
-include_trailing_comma = true
-force_grid_wrap = 0
-use_parentheses = true
-ensure_newline_before_comments = true
-skip_glob = ["*/migrations/*"]
+[tool.ruff.lint]
+select = [
+    "B",   # likely bugs
+    "C4",  # comprehensions
+    "DJ",  # Django
+    "E",   # pycodestyle
+    "F",   # Pyflakes
+    "I",   # import order
+    "PT",  # pytest
+    "RUF", # Ruff
+    "S",   # security
+    "SIM", # simplification
+    "UP",  # modern syntax
+    "W",   # pycodestyle
+]
+ignore = [
+    "RUF012", # Django and DRF classes use mutable class attributes by design
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Environment modules extend base through a star import.
+"core/settings/*.py" = ["F403", "F405"]
+"config/gunicorn.conf.py" = ["S108"]
+"core/settings/{development,test}.py" = ["S105"]
+"tests/*.py" = ["S101", "S105", "S106", "S603"]
+"**/migrations/*.py" = ["E501", "RUF"]
 
 [tool.coverage.run]
 branch = true

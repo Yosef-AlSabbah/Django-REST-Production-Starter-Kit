@@ -40,10 +40,10 @@ test: ## Run the test suite
 	$(DEV) exec web pytest
 
 lint: ## Check style and formatting
-	$(DEV) exec web sh -c "flake8 && black --check . && isort --check-only ."
+	$(DEV) exec web sh -c "ruff check . && ruff format --check ."
 
 format: ## Format the code
-	$(DEV) exec web sh -c "isort . && black ."
+	$(DEV) exec web sh -c "ruff check --fix . && ruff format ."
 
 # Production
 
