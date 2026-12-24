@@ -18,6 +18,8 @@ worth applying to projects already made from the template.
 
 ### Added
 
+- A deployment guide, and scripts for backups, restores and Let's Encrypt certificates
+- A dev container
 - JSON logs, and request ids that appear in responses, logs and tasks
 - Optional error tracking, Prometheus metrics and S3-compatible storage
 - `scripts/init_project.py`, which names a new project and removes template files

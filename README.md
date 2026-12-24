@@ -49,7 +49,8 @@ make superuser
 | <http://localhost:8000/admin/> | Admin site |
 
 Python code reloads when it changes, in the API and in the worker. Emails are
-printed in the logs (`make logs`).
+printed in the logs (`make logs`). The repository also opens as a dev container in
+editors that support it.
 
 ## After "Use this template"
 
@@ -81,7 +82,7 @@ core/                 Project package
   urls.py             Routes
 config/               gunicorn and nginx configuration
 notes/                Example app
-scripts/              Project name, release, certificate and .env scripts
+scripts/              Project name, release, certificate and backup scripts
 tests/                Test suite
 docs/                 Guides
 Dockerfile            Development and production images
@@ -151,6 +152,7 @@ Run `make` to list all commands.
 | `make schema` | Write the OpenAPI schema to `openapi.yml` |
 | `make env` | Create `.env` with random secrets |
 | `make prod-up` / `make prod-down` | Start or stop the production stack |
+| `make backup` | Back up the production database and uploads |
 
 ## Testing
 
@@ -163,8 +165,6 @@ docker compose -f docker-compose.dev.yml exec web pytest tests/test_auth.py --co
 
 ## Deployment
 
-On a server with Docker:
-
 ```bash
 make env
 ```
@@ -175,13 +175,9 @@ Edit `.env`: set `ALLOWED_HOSTS`, `FRONTEND_URL` and the email server. Then:
 make prod-up
 ```
 
-The stack answers on ports 80 and 443. It creates a self-signed certificate until
-you set `TLS_CERTIFICATES` to a directory with `fullchain.pem` and `privkey.pem`.
-To update, pull the new code and run `make prod-up` again; migrations run before
-the new version starts.
-
-Back up the PostgreSQL volume and the media volume. The template does not do this
-for you yet.
+The stack answers on ports 80 and 443, with a self-signed certificate until you provide
+one. The [deployment guide](docs/deployment.md) covers free certificates from Let's
+Encrypt, updates, backups, other proxies and other platforms.
 
 ## Security notes
 
@@ -204,7 +200,10 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
-- Backups, a dev container and deployment guides
+- Static type checking with django-stubs
+- Two-factor authentication
+- Updates without interrupted requests on a single server
+- A Kubernetes example
 
 ## Contributing
 
