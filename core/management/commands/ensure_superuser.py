@@ -8,13 +8,13 @@ from django.core.management.base import BaseCommand, CommandError
 
 class Command(BaseCommand):
     help = (
-        "Create an administrator from DJANGO_SUPERUSER_USERNAME, "
-        "DJANGO_SUPERUSER_EMAIL and DJANGO_SUPERUSER_PASSWORD. Does nothing "
+        "Create an administrator from DJANGO_SUPERUSER_EMAIL and "
+        "DJANGO_SUPERUSER_PASSWORD. Does nothing "
         "when they are unset or the user already exists."
     )
 
     def handle(self, *args, **options):
-        names = ("USERNAME", "EMAIL", "PASSWORD")
+        names = ("EMAIL", "PASSWORD")
         values = {
             name.lower(): os.environ.get(f"DJANGO_SUPERUSER_{name}", "")
             for name in names
@@ -24,13 +24,12 @@ class Command(BaseCommand):
             return
         if not all(values.values()):
             raise CommandError(
-                "Set all of "
-                + ", ".join(f"DJANGO_SUPERUSER_{name}" for name in names)
-                + ", or none of them."
+                "Set both DJANGO_SUPERUSER_EMAIL and DJANGO_SUPERUSER_PASSWORD, "
+                "or neither."
             )
 
         User = get_user_model()
-        if User.objects.filter(username=values["username"]).exists():
+        if User.objects.filter(email=values["email"]).exists():
             self.stdout.write("The administrator already exists.")
             return
         try:

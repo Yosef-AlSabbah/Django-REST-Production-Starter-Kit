@@ -62,6 +62,7 @@ def test_safe_values_are_accepted(monkeypatch):
         ("POSTGRES_PASSWORD", ""),
         ("POSTGRES_PASSWORD", "postgres"),
         ("REDIS_PASSWORD", "change-me"),
+        ("FRONTEND_URL", "http://example.com"),
         ("ALLOWED_HOSTS", ""),
         ("ALLOWED_HOSTS", "*"),
     ],

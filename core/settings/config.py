@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from django.core.exceptions import ImproperlyConfigured
-from pydantic import BeforeValidator
+from pydantic import BeforeValidator, Field
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -39,6 +39,7 @@ def parse_list(value: Any) -> Any:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
+Rate = Annotated[str, Field(pattern=r"^(\d+/(sec|min|hour|day))?$")]
 StringList = Annotated[list[str], NoDecode, BeforeValidator(parse_list)]
 
 
@@ -82,6 +83,18 @@ class Settings(BaseSettings):
     # CORS
     CORS_ALLOWED_ORIGINS: StringList = []
     CORS_ALLOW_CREDENTIALS: bool = False
+
+    # Requests allowed per client, such as "60/min". Empty means unlimited.
+    THROTTLE_ANON: Rate = "60/min"
+    THROTTLE_USER: Rate = "600/min"
+    THROTTLE_AUTH: Rate = "10/min"
+    # Proxies in front of the application that append to X-Forwarded-For. The
+    # client address is read from that position; earlier entries can be forged.
+    TRUSTED_PROXY_COUNT: int = 1
+
+    # Accounts
+    FRONTEND_URL: str = ""
+    REQUIRE_EMAIL_ACTIVATION: bool = False
 
     # PostgreSQL
     POSTGRES_DB: str = "app"
@@ -128,6 +141,8 @@ class Settings(BaseSettings):
                 problems.append(
                     f"{name} must have at least {MIN_PASSWORD_LENGTH} characters."
                 )
+        if self.FRONTEND_URL and not self.FRONTEND_URL.startswith("https://"):
+            problems.append("FRONTEND_URL must start with https://.")
         if not self.ALLOWED_HOSTS:
             problems.append("ALLOWED_HOSTS must list the hosts the API serves.")
         elif "*" in self.ALLOWED_HOSTS:

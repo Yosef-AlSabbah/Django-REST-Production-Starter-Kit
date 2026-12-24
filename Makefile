@@ -6,7 +6,7 @@ DEV := docker compose -f docker-compose.dev.yml
 PROD := docker compose -f docker-compose.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs shell migrate migrations superuser test lint format \
+.PHONY: help up down logs shell migrate migrations superuser test lint format schema \
 	env prod-up prod-down prod-logs
 
 help: ## List the available commands
@@ -44,6 +44,10 @@ lint: ## Check style and formatting
 
 format: ## Format the code
 	$(DEV) exec web sh -c "ruff check --fix . && ruff format ."
+
+schema: ## Write the OpenAPI schema to openapi.yml
+	$(DEV) exec -T web python manage.py spectacular --api-version v1 \
+		--validate --fail-on-warn > openapi.yml
 
 # Production
 

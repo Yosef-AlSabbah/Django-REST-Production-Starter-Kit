@@ -18,6 +18,11 @@ worth applying to projects already made from the template.
 
 ### Added
 
+- A custom user model with email login, in place of Django's
+- Versioned routes under `/api/v1/`
+- Request limits, stricter for login, registration and password reset
+- Optional confirmation of email addresses, and `FRONTEND_URL` for links in emails
+- An OpenAPI schema that describes the response format
 - HTTPS in nginx, with a self-signed certificate until one is provided
 - A release service that runs migrations once per deployment
 - A Celery scheduler, with tasks that clear expired sessions and tokens
@@ -29,6 +34,9 @@ worth applying to projects already made from the template.
 
 ### Changed
 
+- Authentication routes moved from `/api/auth/` to `/api/v1/auth/`.
+- Account emails are sent by the worker.
+- Changing a password ends every session of the user.
 - Names are neutral and come from `PROJECT_NAME` and `PROJECT_SLUG`.
 - Development and production are built from one `Dockerfile`.
 - `POSTGRES_NAME` is now `POSTGRES_DB`.

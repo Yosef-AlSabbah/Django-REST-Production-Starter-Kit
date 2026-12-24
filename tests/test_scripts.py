@@ -8,7 +8,6 @@ from core.settings.config import BASE_DIR, Settings
 from scripts.create_env import render
 
 ADMIN = {
-    "DJANGO_SUPERUSER_USERNAME": "root",
     "DJANGO_SUPERUSER_EMAIL": "root@example.com",
     "DJANGO_SUPERUSER_PASSWORD": "a-long-administrator-passphrase",
 }

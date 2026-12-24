@@ -39,6 +39,25 @@ Lists accept comma-separated text (`a.example.com,b.example.com`) or JSON.
 | `CORS_ALLOWED_ORIGINS` | Browser applications allowed to call the API | Empty |
 | `CORS_ALLOW_CREDENTIALS` | Accept cookies from them; not needed for tokens | `False` |
 
+## Request limits
+
+Limits are written as a number and `sec`, `min`, `hour` or `day`, such as `60/min`. An
+empty value removes the limit.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `THROTTLE_ANON` | Requests without a login, per client address | `60/min` |
+| `THROTTLE_USER` | Requests of one user | `600/min` |
+| `THROTTLE_AUTH` | Login, registration and password reset, per client address | `10/min` |
+| `TRUSTED_PROXY_COUNT` | Proxies in front of the application, counting nginx. The client address is taken from `X-Forwarded-For` accordingly, so a wrong value lets clients avoid the limits | `1` |
+
+## Accounts
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `FRONTEND_URL` | Address of the front end that emails link to. Its pages `/password-reset/<uid>/<token>` and, if activation is on, `/activate/<uid>/<token>` send those values to the API | Host of the request |
+| `REQUIRE_EMAIL_ACTIVATION` | New users must confirm their address before they can log in | `False` |
+
 ## PostgreSQL
 
 | Variable | Purpose | Default |
@@ -80,7 +99,7 @@ These are read by Docker Compose and gunicorn, not by Django.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD` | Administrator created at the next start; set all or none | Unset |
+| `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD` | Administrator created at the next start; set both or neither | Unset |
 | `HTTP_PORT`, `HTTPS_PORT` | Published ports. The redirect to HTTPS assumes port 443 | `80`, `443` |
 | `TLS_CERTIFICATES` | Directory with `fullchain.pem` and `privkey.pem` | Self-signed |
 | `ACME_WEBROOT` | Directory for HTTP-01 challenges | Empty volume |
