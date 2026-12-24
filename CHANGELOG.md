@@ -49,6 +49,8 @@ worth applying to projects already made from the template.
 - `POSTGRES_NAME` is now `POSTGRES_DB`.
 - Access tokens last 15 minutes instead of 60.
 - Dependencies are updated within the Django 5.2 LTS series.
+- Images use Python 3.14 and PostgreSQL 18. PostgreSQL 18 does not read the data of an
+  earlier version: make a backup first, and restore it into the new version.
 - Ruff replaces Black, isort and flake8.
 
 ### Fixed
