@@ -21,6 +21,11 @@ dependencies = [
     "whitenoise[brotli]>=6.9.0",
 ]
 
+[project.optional-dependencies]
+metrics = ["prometheus-client>=0.22.0"]
+s3 = ["django-storages[s3]>=1.14.6"]
+sentry = ["sentry-sdk>=3.1.0"]
+
 [dependency-groups]
 dev = [
     "django-debug-toolbar>=5.2.0",

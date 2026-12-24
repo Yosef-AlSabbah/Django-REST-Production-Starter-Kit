@@ -15,10 +15,12 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never
 RUN pip install --no-cache-dir uv==0.11.32
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
+# Optional features to install, separated by spaces: metrics, s3, sentry
+ARG EXTRAS=""
+RUN uv sync --frozen --no-dev $(for name in $EXTRAS; do echo "--extra $name"; done)
 
 FROM builder AS development
-RUN uv sync --frozen
+RUN uv sync --frozen --all-extras
 COPY . .
 EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]

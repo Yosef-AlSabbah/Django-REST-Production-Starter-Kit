@@ -1,6 +1,7 @@
 """Gunicorn configuration. Override the numbers through the environment."""
 
 import os
+import tempfile
 
 bind = "0.0.0.0:8000"
 worker_class = "gthread"
@@ -22,5 +23,26 @@ worker_tmp_dir = "/dev/shm"
 # The management socket is not used and would need a writable home directory.
 control_socket_disable = True
 
-accesslog = "-"
-errorlog = "-"
+# The application logs requests itself, with their id and duration.
+accesslog = None
+logconfig_dict = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"json": {"()": "core.observability.JsonFormatter"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "json"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+    "loggers": {
+        "gunicorn.error": {"level": "INFO", "handlers": [], "propagate": True},
+        # Turned off here too: a logging configuration overrides "accesslog".
+        "gunicorn.access": {"level": "CRITICAL", "handlers": [], "propagate": False},
+    },
+}
+
+if os.environ.get("METRICS_ENABLED", "").lower() in {"1", "on", "true", "yes"}:
+    # Each process writes its numbers here so that any of them can report the total.
+    os.environ.setdefault("PROMETHEUS_MULTIPROC_DIR", tempfile.mkdtemp())
+
+    def child_exit(server, worker):
+        from prometheus_client import multiprocess
+
+        multiprocess.mark_process_dead(worker.pid)

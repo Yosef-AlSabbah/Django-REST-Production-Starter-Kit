@@ -1,4 +1,5 @@
 import pytest
+from django.core.signals import got_request_exception
 from django.urls import reverse
 from drf_spectacular.drainage import GENERATOR_STATS
 from drf_spectacular.generators import SchemaGenerator
@@ -30,6 +31,23 @@ def test_no_content_responses_have_no_body(api, user):
 
     assert response.status_code == 204
     assert response.content == b""
+
+
+def test_unexpected_errors_reach_django(client, monkeypatch):
+    def fail(*args, **kwargs):
+        raise RuntimeError("internal detail")
+
+    reported = []
+    receiver = lambda sender, **kwargs: reported.append(sender)  # noqa: E731
+    got_request_exception.connect(receiver)
+    monkeypatch.setattr("core.views.reverse", fail)
+    client.raise_request_exception = False
+
+    response = client.get("/api/")
+
+    assert reported
+    assert response.status_code == 500
+    assert response.json()["message"] == "Internal server error"
 
 
 def test_unknown_api_addresses_answer_in_json(client):

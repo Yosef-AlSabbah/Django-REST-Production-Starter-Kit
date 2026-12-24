@@ -79,7 +79,7 @@ services:
   worker:
     <<: *app
     pull_policy: never
-    command: watchfiles --filter python "celery -A core worker --loglevel=info --concurrency=2" .
+    command: watchfiles --filter python "celery -A core worker --concurrency=2" .
     depends_on:
       web:
         condition: service_healthy

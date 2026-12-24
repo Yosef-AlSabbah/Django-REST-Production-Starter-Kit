@@ -28,7 +28,7 @@ jobs:
         with:
           persist-credentials: false
       - run: pipx install "uv==$UV_VERSION"
-      - run: uv export --frozen --no-dev --no-emit-project --output-file requirements.txt --quiet
+      - run: uv export --frozen --all-extras --no-dev --no-emit-project --output-file requirements.txt --quiet
       - run: uvx pip-audit==2.10.1 --requirement requirements.txt --disable-pip
 
   image:

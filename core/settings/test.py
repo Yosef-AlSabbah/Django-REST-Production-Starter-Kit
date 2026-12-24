@@ -3,6 +3,7 @@
 from .base import *
 
 SECRET_KEY = "test-only-key-with-enough-characters-for-hs256-signing"
+LOGGING["handlers"]["console"]["formatter"] = "console"
 ALLOWED_HOSTS = ["testserver"]
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
