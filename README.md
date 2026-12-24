@@ -1,294 +1,186 @@
-# 🚀 Django REST API Production Template
+# Django REST Production Starter Kit
 
-A comprehensive, production-ready Django REST Framework template with modern Python 3.13, containerized architecture, and best practices for scalable web applications.
+[![CI](https://github.com/Yosef-AlSabbah/Django-REST-Production-Starter-Kit/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Yosef-AlSabbah/Django-REST-Production-Starter-Kit/actions/workflows/ci.yml)
+[![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue)](pyproject.toml)
+[![Django 5.2 LTS](https://img.shields.io/badge/django-5.2%20LTS-0c4b33)](https://docs.djangoproject.com/en/5.2/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
-## ⭐ Features
+A project template for REST APIs built with Django REST Framework, PostgreSQL,
+Redis, Celery and nginx. It starts with one command, and its production settings
+refuse to run with unsafe values.
 
-### 🏗️ **Modern Architecture**
-- **Django 5.2+** with REST Framework
-- **Python 3.13** with UV package manager for blazing-fast dependency management
-- **PostgreSQL 17** with optimized connection pooling
-- **Redis 8.0** for caching and message brokering
-- **Celery** for asynchronous task processing
-- **Nginx 1.27** reverse proxy with compression and security headers
-- **Gunicorn** WSGI server with optimized worker configuration
+## What you get
 
-### 🐳 **Docker & DevOps**
-- **Multi-stage Docker builds** for production optimization
-- **Docker Compose** for both development and production environments
-- **Live code reloading** in development with volume mounting
-- **Health checks** and graceful shutdowns
-- **Separate development/production configurations**
+| Area | Included |
+| --- | --- |
+| API | Django 5.2 LTS, Django REST Framework, one response format for results and errors, OpenAPI schema with Swagger UI and ReDoc |
+| Accounts | JWT access and refresh tokens with rotation and logout, registration, password reset by email |
+| Background work | Celery worker and scheduler, with working maintenance tasks |
+| Configuration | Typed environment variables; production reports every missing or placeholder secret and stops |
+| Containers | One multi-stage image, unprivileged user, HTTPS in nginx, migrations run once per deployment |
+| Operations | Separate liveness and readiness checks, logs on standard output |
+| Quality | pytest, Ruff, pre-commit, and CI that starts both stacks and scans the image |
 
-### 🔐 **Security & Authentication**
-- **JWT authentication** with refresh tokens
-- **CORS configuration** for cross-origin requests
-- **Security headers** (HSTS, XSS protection, content type sniffing)
-- **Session security** with HttpOnly cookies
-- **Environment-based configuration** with Pydantic settings
+Consider something else if you need server-rendered pages, a front end in the same
+repository, or a Kubernetes setup. This template covers none of them.
 
-### 📚 **API Documentation**
-- **Swagger/OpenAPI** documentation with drf-spectacular
-- **ReDoc** alternative documentation interface
-- **Standardized API responses** with consistent error handling
-- **Health check endpoints** for monitoring
+## Quick start
 
-### 🔄 **Task Queue & Caching**
-- **Celery workers** with Redis broker
-- **Task routing** to different queues (emails, media, reports)
-- **Redis caching** with django-redis
-- **Session storage** in Redis for scalability
-
-### 🛠️ **Development Experience**
-- **Hot reloading** for both Django and Celery
-- **Django Debug Toolbar** with comprehensive panels
-- **Makefile** with convenient development commands
-- **Code quality tools** (Black, isort, flake8)
-- **Comprehensive logging** configuration
-
-### 📁 **File Handling**
-- **WhiteNoise** for static file serving
-- **Media file management** with proper permissions
-- **File upload optimization** with size limits
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Docker & Docker Compose
-- Python 3.13+ (for local development)
-- UV package manager (optional but recommended)
-
-### 1. Clone and Setup
-```bash
-# Clone the template
-git clone <your-repo-url>
-cd django-rest-template
-
-# Copy environment configuration
-cp .env.example .env
-# Edit .env with your settings
-```
-
-### 2. Development Environment
-```bash
-# Start all services (PostgreSQL, Redis, Django, Celery)
-docker-compose -f docker-compose.dev.yml up -d
-
-# Run migrations
-docker-compose -f docker-compose.dev.yml exec backend python manage.py migrate
-
-# Create superuser
-docker-compose -f docker-compose.dev.yml exec backend python manage.py createsuperuser
-
-# Access your application
-# API: http://localhost:8000
-# Docs: http://localhost:8000/api/docs/
-# Admin: http://localhost:8000/admin/
-```
-
-### 3. Production Deployment
-```bash
-# Build production containers
-docker-compose build
-
-# Deploy with optimized settings
-docker-compose up -d
-```
-
-## 📋 Available Commands
-
-The template includes a comprehensive Makefile for easy development:
+You need Docker with the Compose plugin, and Make.
 
 ```bash
-# Development
-make dev-up          # Start development environment
-make dev-down        # Stop development environment
-make dev-logs        # View logs
-make dev-shell       # Access container shell
-
-# Django Management
-make migrate         # Run database migrations
-make makemigrations  # Create new migrations
-make superuser       # Create admin user
-make collectstatic   # Collect static files
-
-# Code Quality
-make test           # Run tests
-make lint           # Run linting
-make format         # Format code (Black + isort)
-
-# Production
-make prod-build     # Build production containers
-make prod-up        # Start production environment
-make prod-down      # Stop production environment
+make up
 ```
 
-## 🏗️ Architecture Overview
-
-### Container Architecture
-```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Nginx Proxy   │    │  Django + DRF   │    │ Celery Workers  │
-│   (Port 80/443) │───▶│   (Port 8000)   │    │                 │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
-                                │                        │
-                                ▼                        ▼
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│  PostgreSQL 17  │    │    Redis 8.0    │    │    Static/Media │
-│   (Port 5432)   │    │   (Port 6379)   │    │      Files      │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
-```
-
-### Key Components
-- **API Layer**: Django REST Framework with JWT authentication
-- **Database**: PostgreSQL with connection pooling
-- **Cache**: Redis for sessions, cache, and Celery broker
-- **Tasks**: Celery workers for background processing
-- **Proxy**: Nginx for static files, SSL termination, and load balancing
-- **Documentation**: Auto-generated API docs with Swagger/ReDoc
-
-## 🔧 Configuration
-
-### Environment Variables
-Key settings in `.env`:
-```bash
-# Django Core
-SECRET_KEY=your-secret-key
-DEBUG=False
-ALLOWED_HOSTS=yourdomain.com,www.yourdomain.com
-
-# Database
-POSTGRES_NAME=your_db
-POSTGRES_USER=your_user
-POSTGRES_PASSWORD=your_password
-
-# Redis
-REDIS_PASSWORD=your_redis_password
-
-# Security
-CORS_ALLOWED_ORIGINS=https://yourdomain.com
-```
-
-### Settings Structure
-- `base.py` - Common settings for all environments
-- `development.py` - Development-specific overrides
-- `production.py` - Production security and optimizations
-- `config.py` - Environment variable management with Pydantic
-
-## 📚 API Documentation
-
-### Endpoints
-- **Health Check**: `GET /health/`
-- **API Root**: `GET /api/`
-- **Authentication**: `POST /api/auth/token/`
-- **Token Refresh**: `POST /api/auth/token/refresh/`
-- **API Schema**: `GET /api/schema/`
-- **Swagger Docs**: `GET /api/docs/`
-- **ReDoc**: `GET /api/redoc/`
-
-### Adding New Apps
-1. Create Django app: `python manage.py startapp your_app`
-2. Add to `LOCAL_APPS` in `settings/base.py`
-3. Create URLs and include in `core/urls.py`
-4. Build your models, serializers, and views
-
-## 🔄 Celery Tasks
-
-### Task Examples
-```python
-from core.tasks import send_email_task
-
-# Send email asynchronously
-send_email_task.delay(
-    subject="Welcome!",
-    message="Welcome to our platform",
-    recipient_list=["user@example.com"],
-)
-```
-
-### Task Queues
-- **emails**: Email sending tasks
-- **media**: Image/file processing
-- **reports**: Report generation
-- **default**: General background tasks
-
-## 🛡️ Security Features
-
-- **HTTPS ready** with SSL/TLS configuration
-- **Security headers** (HSTS, XSS protection, CSRF)
-- **CORS configuration** for API access
-- **JWT tokens** with automatic refresh
-- **Session security** with secure cookies
-- **Input validation** and sanitization
-- **Rate limiting ready** (easily configurable)
-
-## 🚀 Production Optimizations
-
-- **Multi-stage Docker builds** for smaller images
-- **Static file compression** with WhiteNoise
-- **Database connection pooling**
-- **Redis connection optimization**
-- **Gunicorn worker tuning**
-- **Nginx caching and compression**
-- **Health check endpoints**
-- **Graceful shutdowns**
-
-## 📊 Monitoring & Logging
-
-- **Structured logging** with configurable levels
-- **Health check endpoints** for load balancers
-- **Database query monitoring** (in development)
-- **Celery task monitoring** with built-in tools
-- **Error tracking ready** (easily integrate Sentry)
-
-## 🧪 Testing
+This builds the image, starts PostgreSQL, Redis, the API and a worker, and applies
+the migrations. No configuration is needed for development. Then create an
+administrator:
 
 ```bash
-# Run tests
-make test
-
-# Run with coverage
-uv run pytest --cov=.
-
-# Run specific test
-uv run pytest apps/your_app/tests/
+make superuser
 ```
 
-## 📝 Code Quality
+| Address | Content |
+| --- | --- |
+| <http://localhost:8000/api/docs/> | Swagger UI |
+| <http://localhost:8000/api/redoc/> | ReDoc |
+| <http://localhost:8000/admin/> | Admin site |
 
-The template includes pre-configured code quality tools:
-- **Black**: Code formatting
-- **isort**: Import sorting
-- **flake8**: Linting
-- **pytest**: Testing framework
+Python code reloads when it changes, in the API and in the worker. Emails are
+printed in the logs (`make logs`).
 
-## 🤝 Contributing
+## After "Use this template"
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+1. Create your repository with
+   [Use this template](https://github.com/Yosef-AlSabbah/Django-REST-Production-Starter-Kit/generate)
+   and clone it.
+2. Set the name of your project. See
+   [Naming your project](docs/using-the-template.md#naming-your-project).
+3. Replace the files that describe this template rather than your project. See
+   [Files to replace](docs/using-the-template.md#files-to-replace).
+4. Run `make up` and `make test`.
 
-## 📄 License
+## Project layout
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+```text
+core/                 Project package
+  settings/           base, development, test and production settings
+    config.py         Environment variables and production safety checks
+  health.py           Liveness and readiness checks
+  tasks.py            Shared Celery tasks
+  urls.py             Routes
+config/               gunicorn and nginx configuration
+scripts/              Release, certificate and .env scripts
+tests/                Test suite
+docs/                 Guides
+Dockerfile            Development and production images
+docker-compose.dev.yml
+docker-compose.yml    Production stack
+```
 
-## 🙏 Acknowledgments
+## Configuration
 
-- Django REST Framework team for the excellent API framework
-- Celery team for robust task queue implementation
-- Redis team for blazing-fast caching and messaging
-- Docker team for containerization excellence
+Settings come from environment variables, or from `.env` in production. The most
+important ones are below; [docs/configuration.md](docs/configuration.md) lists all.
 
-## 📞 Support
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `PROJECT_NAME` | Name shown in the API documentation and admin | `Django REST Starter` |
+| `PROJECT_SLUG` | Prefix for containers, volumes and cache keys | `django-rest-starter` |
+| `SECRET_KEY` | Signs sessions and tokens | None; required |
+| `ALLOWED_HOSTS` | Hosts the API serves | None; required |
+| `CORS_ALLOWED_ORIGINS` | Browser applications allowed to call the API | None |
+| `POSTGRES_PASSWORD` | Database password | None; required |
+| `REDIS_PASSWORD` | Redis password | None; required |
+| `EMAIL_HOST` | SMTP server | `localhost` |
 
-- **Documentation**: Check the `/api/docs/` endpoint for API documentation
-- **Issues**: Open an issue on GitHub for bug reports
-- **Discussions**: Use GitHub Discussions for questions and ideas
+## Adding an app
 
----
+1. Create it: `docker compose -f docker-compose.dev.yml exec web python manage.py startapp orders`
+2. Add `"orders"` to `LOCAL_APPS` in `core/settings/base.py`.
+3. Write the models, serializers and views, then add the routes to `core/urls.py`.
+4. Run `make migrations` and `make migrate`.
+5. Add tests under `tests/` and run `make test`.
 
-**⭐ If this template helped you, please give it a star!**
+Celery finds tasks in `orders/tasks.py` by itself.
 
-Built with ❤️ for the Django community
+## Commands
+
+Run `make` to list all commands.
+
+| Command | Action |
+| --- | --- |
+| `make up` / `make down` | Start or stop the development stack |
+| `make logs` / `make shell` | Follow the logs, or open a shell in the API container |
+| `make migrations` / `make migrate` | Create or apply migrations |
+| `make superuser` | Create an administrator |
+| `make test` | Run the tests |
+| `make lint` / `make format` | Check or fix the style |
+| `make env` | Create `.env` with random secrets |
+| `make prod-up` / `make prod-down` | Start or stop the production stack |
+
+## Testing
+
+`make test` runs pytest in the development container against PostgreSQL. Redis and
+Celery are replaced with in-process versions. For one test, or for coverage:
+
+```bash
+docker compose -f docker-compose.dev.yml exec web pytest tests/test_auth.py --cov
+```
+
+## Deployment
+
+On a server with Docker:
+
+```bash
+make env
+```
+
+Edit `.env`: set `ALLOWED_HOSTS` and the email server. Then:
+
+```bash
+make prod-up
+```
+
+The stack answers on ports 80 and 443. It creates a self-signed certificate until
+you set `TLS_CERTIFICATES` to a directory with `fullchain.pem` and `privkey.pem`.
+To update, pull the new code and run `make prod-up` again; migrations run before
+the new version starts.
+
+Back up the PostgreSQL volume and the media volume. The template does not do this
+for you yet.
+
+## Security notes
+
+- Production does not start with missing, short or placeholder secrets, or with
+  `ALLOWED_HOSTS=*`.
+- No administrator is created unless you set `DJANGO_SUPERUSER_USERNAME`,
+  `DJANGO_SUPERUSER_EMAIL` and `DJANGO_SUPERUSER_PASSWORD`.
+- Registration is open to everyone. Remove the djoser routes from `core/urls.py` if
+  your API should not allow it.
+- An access token works until it expires, 15 minutes by default, even after logout.
+  Logout revokes the refresh token.
+- HTTPS is enforced. HSTS starts at one hour; raise `SECURE_HSTS_SECONDS` once you
+  are sure that everything works over HTTPS.
+- If another proxy sits in front of nginx, make sure `X-Forwarded-Proto` still
+  reflects the client's connection.
+
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+
+## Roadmap
+
+- Custom user model, API versioning and throttling
+- Example app and a script that names the project
+- Request ids, structured logs, optional error tracking and metrics
+- Optional S3-compatible storage
+- Backups, a dev container and deployment guides
+
+## Contributing
+
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the setup and
+the checks; [SUPPORT.md](SUPPORT.md) says where to ask questions.
+
+## License
+
+[MIT](LICENSE). Projects made from this template can use any license, provided the
+copyright notice is kept with the parts that come from it.
