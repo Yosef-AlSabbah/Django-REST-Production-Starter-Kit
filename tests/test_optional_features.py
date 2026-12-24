@@ -74,6 +74,7 @@ print(json.dumps(events, default=str))
         ALLOWED_HOSTS="testserver",
         SENTRY_DSN="http://key@127.0.0.1:9/1",
         THROTTLE_ANON="",
+        THROTTLE_USER="",
         THROTTLE_AUTH="",
     )
 
