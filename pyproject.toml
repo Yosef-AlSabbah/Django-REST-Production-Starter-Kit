@@ -1,7 +1,7 @@
 [project]
-name = "rawad-al-furas-job-matching-freelance-donation-system-backend"
+name = "django-rest-starter"
 version = "0.1.0"
-description = "Rawad Al Furas Job Matching, Freelance & Donation System Backend"
+description = "Django REST Framework project template"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

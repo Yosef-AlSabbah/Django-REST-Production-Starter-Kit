@@ -1,46 +1,39 @@
-version: '3.8'
+name: ${PROJECT_SLUG:-django-rest-starter}-dev
 
 services:
-  rawad_database:
+  db:
     image: postgres:17-alpine
-    container_name: rawad_database_dev
     environment:
-      POSTGRES_DB: rawad_db_dev
-      POSTGRES_USER: rawad_user
-      POSTGRES_PASSWORD: rawad_dev_password
+      POSTGRES_DB: app_dev
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: dev_password
     volumes:
-      - rawad_postgres_dev_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     ports:
       - "5433:5432"
-    networks:
-      - rawad_dev_network
     restart: unless-stopped
 
-  rawad_redis:
+  redis:
     image: redis:8.0-alpine
-    container_name: rawad_redis_dev
-    command: redis-server --requirepass rawad_dev_redis_password
+    command: redis-server --requirepass dev_redis_password
     volumes:
-      - rawad_redis_dev_data:/data
+      - redis_data:/data
     ports:
       - "6380:6379"
-    networks:
-      - rawad_dev_network
     restart: unless-stopped
 
-  rawad_backend:
+  web:
     build:
       context: .
       dockerfile: Dockerfile.dev
-    container_name: rawad_backend_dev
     environment:
       - DJANGO_SETTINGS_MODULE=core.settings.development
-      - POSTGRES_HOST=rawad_database
-      - POSTGRES_USER=rawad_user
-      - POSTGRES_PASSWORD=rawad_dev_password
-      - POSTGRES_NAME=rawad_db_dev
-      - REDIS_HOST=rawad_redis
-      - REDIS_PASSWORD=rawad_dev_redis_password
+      - POSTGRES_HOST=db
+      - POSTGRES_USER=app
+      - POSTGRES_PASSWORD=dev_password
+      - POSTGRES_NAME=app_dev
+      - REDIS_HOST=redis
+      - REDIS_PASSWORD=dev_redis_password
     volumes:
       # 🔥 LIVE CODE RELOADING - Mount your entire project
       - .:/app
@@ -50,10 +43,8 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      - rawad_database
-      - rawad_redis
-    networks:
-      - rawad_dev_network
+      - db
+      - redis
     restart: unless-stopped
     # Override entrypoint to skip collectstatic in development
     entrypoint: []
@@ -65,28 +56,25 @@ services:
         python manage.py runserver 0.0.0.0:8000
       "
 
-  rawad_celery_worker:
+  worker:
     build:
       context: .
       dockerfile: Dockerfile.dev
-    container_name: rawad_celery_worker_dev
     environment:
       - DJANGO_SETTINGS_MODULE=core.settings.development
-      - POSTGRES_HOST=rawad_database
-      - POSTGRES_USER=rawad_user
-      - POSTGRES_PASSWORD=rawad_dev_password
-      - POSTGRES_NAME=rawad_db_dev
-      - REDIS_HOST=rawad_redis
-      - REDIS_PASSWORD=rawad_dev_redis_password
+      - POSTGRES_HOST=db
+      - POSTGRES_USER=app
+      - POSTGRES_PASSWORD=dev_password
+      - POSTGRES_NAME=app_dev
+      - REDIS_HOST=redis
+      - REDIS_PASSWORD=dev_redis_password
     volumes:
       # 🔥 LIVE CODE RELOADING for Celery too
       - .:/app
       - /app/.venv
     depends_on:
-      - rawad_database
-      - rawad_redis
-    networks:
-      - rawad_dev_network
+      - db
+      - redis
     restart: unless-stopped
     # Override entrypoint for Celery - no static files needed
     entrypoint: []
@@ -98,9 +86,5 @@ services:
       "
 
 volumes:
-  rawad_postgres_dev_data:
-  rawad_redis_dev_data:
-
-networks:
-  rawad_dev_network:
-    driver: bridge
+  postgres_data:
+  redis_data:

@@ -5,6 +5,9 @@ from .config import settings
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
+PROJECT_NAME = settings.PROJECT_NAME
+PROJECT_SLUG = settings.PROJECT_SLUG
+
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = settings.SECRET_KEY
 
@@ -115,7 +118,7 @@ CACHES = {
                 "retry_on_timeout": True,
             },
         },
-        "KEY_PREFIX": "rawad_cache",
+        "KEY_PREFIX": settings.PROJECT_SLUG,
         "TIMEOUT": 300,  # 5 minutes default timeout
     }
 }
@@ -235,8 +238,7 @@ SIMPLE_JWT = {
 
 # Spectacular (API Documentation) Settings
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Rawad Al Furas API",
-    "DESCRIPTION": "Job Matching, Freelance & Donation System API",
+    "TITLE": f"{settings.PROJECT_NAME} API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SCHEMA_PATH_PREFIX": "/api/",

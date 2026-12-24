@@ -1,36 +1,30 @@
-version: '3.8'
+name: ${PROJECT_SLUG:-django-rest-starter}
 
 services:
-  rawad_database:
+  db:
     image: postgres:17-alpine
-    container_name: rawad_database
     environment:
-      POSTGRES_DB: rawad_db
-      POSTGRES_USER: rawad_user
-      POSTGRES_PASSWORD: rawad_password_2025
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app_password
     volumes:
-      - rawad_postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
-    networks:
-      - rawad_network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rawad_user -d rawad_db"]
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
       interval: 30s
       timeout: 10s
       retries: 3
 
-  rawad_redis:
+  redis:
     image: redis:8.0-alpine
-    container_name: rawad_redis
-    command: redis-server --requirepass rawad_redis_password_2025
+    command: redis-server --requirepass app_redis_password
     volumes:
-      - rawad_redis_data:/data
+      - redis_data:/data
     ports:
       - "6379:6379"
-    networks:
-      - rawad_network
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
@@ -38,49 +32,42 @@ services:
       timeout: 10s
       retries: 3
 
-  rawad_backend:
+  web:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: rawad_backend
     environment:
       - DJANGO_SETTINGS_MODULE=core.settings.production
     volumes:
       - ./media:/app/media
       - ./staticfiles:/app/staticfiles
     depends_on:
-      rawad_database:
+      db:
         condition: service_healthy
-      rawad_redis:
+      redis:
         condition: service_healthy
-    networks:
-      - rawad_network
     restart: unless-stopped
     expose:
       - "8000"
 
-  rawad_celery_worker:
+  worker:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: rawad_celery_worker
     command: celery -A core worker --loglevel=info --concurrency=4
     environment:
       - DJANGO_SETTINGS_MODULE=core.settings.production
     volumes:
       - ./media:/app/media
     depends_on:
-      rawad_database:
+      db:
         condition: service_healthy
-      rawad_redis:
+      redis:
         condition: service_healthy
-    networks:
-      - rawad_network
     restart: unless-stopped
 
-  rawad_nginx:
+  nginx:
     image: nginx:1.27-alpine
-    container_name: rawad_nginx
     ports:
       - "80:80"
       - "443:443"
@@ -91,17 +78,11 @@ services:
       - ./media:/app/media:ro
       - ./config/ssl:/etc/nginx/ssl:ro
     depends_on:
-      - rawad_backend
-    networks:
-      - rawad_network
+      - web
     restart: unless-stopped
 
 volumes:
-  rawad_postgres_data:
+  postgres_data:
     driver: local
-  rawad_redis_data:
+  redis_data:
     driver: local
-
-networks:
-  rawad_network:
-    driver: bridge

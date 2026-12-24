@@ -1,8 +1,7 @@
 """
-Celery tasks for the Rawad Al Furas application.
+Celery tasks.
 
-This module contains all asynchronous tasks for the job matching,
-freelance, and donation system.
+This module contains all the project's asynchronous tasks.
 """
 
 import logging
