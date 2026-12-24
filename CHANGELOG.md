@@ -36,6 +36,7 @@ worth applying to projects already made from the template.
 - Logout, by revoking a refresh token
 - `make env`, which creates `.env` with random secrets
 - A test suite, continuous integration, vulnerability scanning and pre-commit hooks
+- CodeQL analysis, and a review of the dependencies a pull request adds
 - Community files, a configuration reference and a guide to using the template
 
 ### Changed
