@@ -67,21 +67,10 @@ ensure_newline_before_comments = true
 skip_glob = ["*/migrations/*"]
 
 [tool.coverage.run]
-source = "."
-omit = [
-    "*/migrations/*",
-    "*/venv/*",
-    "*/env/*",
-    "manage.py",
-    "*/settings/*",
-    "*/tests/*",
-    "*/__pycache__/*",
-]
+branch = true
+source = ["."]
+omit = ["*/migrations/*", "tests/*", "manage.py", "core/asgi.py", "core/wsgi.py"]
 
 [tool.coverage.report]
-exclude_lines = [
-    "pragma: no cover",
-    "def __repr__",
-    "raise AssertionError",
-    "raise NotImplementedError",
-]
+show_missing = true
+skip_covered = true

@@ -69,4 +69,4 @@ jobs:
         POSTGRES_DB: test_db
         POSTGRES_USER: postgres
         POSTGRES_PASSWORD: postgres
-      run: uv run pytest --cov=core
+      run: uv run pytest --cov
