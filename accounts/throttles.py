@@ -13,3 +13,17 @@ class CredentialThrottle(SimpleRateThrottle):
             "scope": self.scope,
             "ident": self.get_ident(request),
         }
+
+
+class PasswordConfirmationThrottle(CredentialThrottle):
+    """
+    Limit attempts per account on endpoints that ask for the current password.
+
+    Without it, someone holding a stolen access token could guess the password.
+    """
+
+    def get_cache_key(self, request: Request, view: APIView) -> str:
+        return self.cache_format % {
+            "scope": self.scope,
+            "ident": f"user-{request.user.pk}",
+        }

@@ -16,6 +16,14 @@ worth applying to projects already made from the template.
   version, replace every secret it contained.
 - PostgreSQL and Redis are no longer published by the production stack.
 
+- Only accounts that wait for their first confirmation, or for that of a new address, can
+  be activated by email. An account that staff deactivated stays inactive.
+- The user endpoints give access to one's own account only, also for staff. Other
+  accounts are managed in the admin.
+- The admin login and requests that ask for the current password have the same limit as
+  other logins.
+- The documentation pages load their scripts from the project itself.
+
 ### Added
 
 - A deployment guide, and scripts for backups, restores and Let's Encrypt certificates
@@ -61,6 +69,7 @@ worth applying to projects already made from the template.
 - Copying `.env.example` to `.env` stopped the project from starting.
 - No Celery task was registered.
 - Password reset emails could not be sent.
+- Users could not delete their account.
 - `204` responses had a body, and errors lost their `WWW-Authenticate` and
   `Retry-After` headers.
 

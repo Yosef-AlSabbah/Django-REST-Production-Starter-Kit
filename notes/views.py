@@ -5,10 +5,16 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
+from rest_framework.throttling import UserRateThrottle
 
 from .models import Note
 from .serializers import NoteSerializer
-from .tasks import email_note
+from .tasks import email_summary
+
+
+class EmailThrottle(UserRateThrottle):
+    scope = "notes-email"
+    rate = "5/hour"
 
 
 class NoteViewSet(viewsets.ModelViewSet):
@@ -32,8 +38,8 @@ class NoteViewSet(viewsets.ModelViewSet):
         serializer.save(owner=self.request.user)
 
     @extend_schema(request=None, responses={202: None})
-    @action(detail=True, methods=["post"])
-    def email(self, request: Request, pk: str | None = None) -> Response:
-        """Send the note to the address of its owner, in the background."""
-        email_note.delay(self.get_object().pk)
+    @action(detail=False, methods=["post"], throttle_classes=[EmailThrottle])
+    def email_summary(self, request: Request) -> Response:
+        """Email the current user the number of their notes, in the background."""
+        email_summary.delay(request.user.pk)
         return Response(status=status.HTTP_202_ACCEPTED)

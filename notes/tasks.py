@@ -1,18 +1,23 @@
 from celery import shared_task
+from django.contrib.auth import get_user_model
 
 from core.tasks import send_email
 
-from .models import Note
-
 
 @shared_task
-def email_note(note_id: int) -> None:
+def email_summary(user_id: int) -> None:
     """
-    Send a note to its owner.
+    Tell a user how many notes they have.
 
-    Tasks receive ids rather than objects, so that they work with current data.
+    Tasks receive ids rather than objects, so that they work with current data. The
+    text holds nothing a user wrote: addresses may be unconfirmed, and anyone could
+    otherwise send messages of their own to strangers.
     """
-    note = Note.objects.select_related("owner").filter(pk=note_id).first()
-    if note is None:  # Deleted since the task was queued
+    user = get_user_model().objects.filter(pk=user_id).first()
+    if user is None:  # Deleted since the task was queued
         return
-    send_email.delay(note.title, note.body, [note.owner.email])
+    total = user.notes.count()
+    archived = user.notes.filter(is_archived=True).count()
+    send_email.delay(
+        "Your notes", f"Notes: {total}\nArchived: {archived}\n", [user.email]
+    )

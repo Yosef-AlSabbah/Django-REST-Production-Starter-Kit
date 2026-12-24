@@ -17,6 +17,7 @@ class UserAdmin(BaseUserAdmin):
             {
                 "fields": (
                     "is_active",
+                    "awaiting_activation",
                     "is_staff",
                     "is_superuser",
                     "groups",

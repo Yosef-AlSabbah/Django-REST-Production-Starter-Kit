@@ -40,12 +40,15 @@ if settings.SENTRY_DSN:
         traces_sample_rate=settings.SENTRY_TRACES_SAMPLE_RATE,
         # Its breadcrumbs contain cache keys, which include client addresses.
         disabled_integrations=[RedisIntegration],
-        # By default the SDK sends who made a request, its body, and the values
-        # of local variables.
+        # By default the SDK sends who made a request, its headers and body, the
+        # arguments of tasks, and the values of local variables.
         data_collection={
             "user_info": False,
             "cookies": {"mode": "off"},
             "http_bodies": [],
+            "http_headers": {"request": {"mode": "off"}},
+            "queues": False,
+            "database_query_data": False,
             "url_query_params": {"mode": "off"},
             "stack_frame_variables": False,
         },

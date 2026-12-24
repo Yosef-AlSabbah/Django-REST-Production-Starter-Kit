@@ -69,6 +69,29 @@ def test_users_cannot_see_each_other(user_api):
     assert user_api.get(f"/api/v1/auth/users/{other.pk}/").status_code == 404
 
 
+def test_staff_manage_other_accounts_only_in_the_admin(user_api, user):
+    user.is_staff = True
+    user.save()
+    other = get_user_model().objects.create_superuser("root@example.com", PASSWORD)
+
+    listed = user_api.get("/api/v1/auth/users/").json()["data"]
+    deleted = user_api.delete(
+        f"/api/v1/auth/users/{other.pk}/", {"current_password": PASSWORD}
+    )
+
+    assert [item["email"] for item in listed] == [user.email]
+    assert deleted.status_code == 404
+    assert get_user_model().objects.filter(pk=other.pk).exists()
+
+
+def test_users_can_delete_their_account(user_api, user):
+    url = "/api/v1/auth/users/me/"
+
+    assert user_api.delete(url, {"current_password": "wrong"}).status_code == 400
+    assert user_api.delete(url, {"current_password": PASSWORD}).status_code == 204
+    assert not get_user_model().objects.filter(pk=user.pk).exists()
+
+
 def test_users_cannot_make_themselves_staff(user_api, user):
     user_api.patch("/api/v1/auth/users/me/", {"is_staff": True, "is_superuser": True})
 
@@ -150,6 +173,42 @@ def test_activation_by_email(api, mailoutbox):
     assert login(api).status_code == 200
 
 
+def test_activation_is_unavailable_when_it_is_not_required(api):
+    for name in ("activation", "resend_activation"):
+        assert api.post(f"/api/v1/auth/users/{name}/").status_code == 404
+
+
+@pytest.mark.usefixtures("activation_required")
+def test_a_deactivated_user_cannot_activate_the_account(api, user, mailoutbox):
+    api.post("/api/v1/auth/users/reset_password/", {"email": user.email})
+    uid, token = re.search(
+        r"/password-reset/([^/\s]+)/([^/\s]+)", mailoutbox.pop().body
+    ).groups()
+    user.is_active = False
+    user.save()
+
+    activation = api.post(
+        "/api/v1/auth/users/activation/", {"uid": uid, "token": token}
+    )
+    resend = api.post("/api/v1/auth/users/resend_activation/", {"email": user.email})
+
+    assert activation.status_code == 400
+    assert resend.status_code == 204
+    assert not mailoutbox
+    user.refresh_from_db()
+    assert not user.is_active
+
+
+@pytest.mark.usefixtures("activation_required")
+def test_the_activation_email_can_be_sent_again(api, mailoutbox):
+    data = {"email": "user@example.com", "password": PASSWORD}
+    api.post("/api/v1/auth/users/", data)
+
+    api.post("/api/v1/auth/users/resend_activation/", {"email": data["email"]})
+
+    assert len(mailoutbox) == 2
+
+
 @pytest.mark.usefixtures("activation_required")
 def test_a_new_address_has_to_be_confirmed(user_api, user, mailoutbox):
     response = user_api.post(
@@ -161,6 +220,12 @@ def test_a_new_address_has_to_be_confirmed(user_api, user, mailoutbox):
     user.refresh_from_db()
     assert not user.is_active
     assert mailoutbox[0].to == ["new@example.com"]
+    uid, token = re.search(
+        r"/activate/([^/\s]+)/([^/\s]+)", mailoutbox[0].body
+    ).groups()
+    user_api.force_authenticate(None)
+    user_api.post("/api/v1/auth/users/activation/", {"uid": uid, "token": token})
+    assert login(user_api, "new@example.com").status_code == 200
 
 
 def test_changing_the_password_ends_token_sessions(api, tokens, mailoutbox):
@@ -195,3 +260,53 @@ def test_login_attempts_are_limited_per_address(api, user, monkeypatch):
     ]
 
     assert statuses == [401, 401, 429]
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("post", "set_password/"),
+        ("post", "set_email/"),
+        ("delete", "me/"),
+        ("delete", "{pk}/"),
+    ],
+)
+def test_guesses_of_the_current_password_are_limited(
+    user_api, user, monkeypatch, method, path
+):
+    monkeypatch.setitem(SimpleRateThrottle.THROTTLE_RATES, "auth", "2/min")
+    url = "/api/v1/auth/users/" + path.format(pk=user.pk)
+    data = {"current_password": "wrong", "new_password": "x", "new_email": "a@b.co"}
+
+    # The limit follows the account, so changing the address does not help.
+    statuses = [
+        getattr(user_api, method)(
+            url, data, HTTP_X_FORWARDED_FOR=f"203.0.113.{attempt}"
+        ).status_code
+        for attempt in range(3)
+    ]
+
+    assert statuses == [400, 400, 429]
+
+
+def test_admin_login_attempts_are_limited(client, monkeypatch):
+    monkeypatch.setitem(SimpleRateThrottle.THROTTLE_RATES, "auth", "2/min")
+    data = {"username": "user@example.com", "password": "wrong"}
+
+    responses = [client.post("/admin/login/", data) for _ in range(3)]
+
+    assert [response.status_code for response in responses] == [200, 200, 429]
+    assert int(responses[-1].headers["Retry-After"]) > 0
+    assert client.get("/admin/login/").status_code == 200
+
+
+def test_admin_login_still_works(client):
+    get_user_model().objects.create_superuser("admin@example.com", PASSWORD)
+
+    response = client.post(
+        "/admin/login/?next=/admin/",
+        {"username": "admin@example.com", "password": PASSWORD, "next": "/admin/"},
+    )
+
+    assert response.status_code == 302
+    assert client.get("/admin/").status_code == 200
