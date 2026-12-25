@@ -10,7 +10,7 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
-echo -e "${GREEN}🚀 Starting Rawad Al Furas Backend Service${NC}"
+echo -e "${GREEN}🚀 Starting the application${NC}"
 
 # Function to wait for service
 wait_for_service() {
@@ -26,10 +26,10 @@ wait_for_service() {
 }
 
 # Wait for database
-wait_for_service ${POSTGRES_HOST:-rawad_database} ${POSTGRES_PORT:-5432} "PostgreSQL Database"
+wait_for_service ${POSTGRES_HOST:-db} ${POSTGRES_PORT:-5432} "PostgreSQL Database"
 
 # Wait for Redis
-wait_for_service ${REDIS_HOST:-rawad_redis} ${REDIS_PORT:-6379} "Redis Cache"
+wait_for_service ${REDIS_HOST:-redis} ${REDIS_PORT:-6379} "Redis Cache"
 
 # Activate virtual environment
 source .venv/bin/activate
@@ -45,7 +45,7 @@ python manage.py shell << EOF
 from django.contrib.auth import get_user_model
 User = get_user_model()
 if not User.objects.filter(username='admin').exists():
-    User.objects.create_superuser('admin', 'admin@rawad.com', 'admin123')
+    User.objects.create_superuser('admin', 'admin@example.com', 'admin123')
     print('Superuser created: admin/admin123')
 else:
     print('Superuser already exists')

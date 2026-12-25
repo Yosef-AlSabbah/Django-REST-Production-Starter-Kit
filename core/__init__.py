@@ -1,5 +1,5 @@
 """
-Core application initialization for Rawad Al Furas.
+Project package.
 
 This module ensures that Celery is loaded when Django starts.
 """

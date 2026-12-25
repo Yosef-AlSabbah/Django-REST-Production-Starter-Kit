@@ -18,7 +18,7 @@ dev-logs:
 
 dev-shell:
 	@echo "🐚 Accessing development container shell..."
-	docker-compose -f docker-compose.dev.yml exec rawad_backend bash
+	docker-compose -f docker-compose.dev.yml exec web bash
 
 dev-rebuild:
 	@echo "🔨 Rebuilding development containers..."
@@ -27,16 +27,16 @@ dev-rebuild:
 # Django Commands (for development)
 migrate:
 	@echo "🗃️  Running database migrations..."
-	docker-compose -f docker-compose.dev.yml exec rawad_backend python manage.py migrate
+	docker-compose -f docker-compose.dev.yml exec web python manage.py migrate
 
 makemigrations:
 	@echo "📝 Creating new migrations..."
-	docker-compose -f docker-compose.dev.yml exec rawad_backend python manage.py makemigrations
+	docker-compose -f docker-compose.dev.yml exec web python manage.py makemigrations
 
 superuser:
 	@echo "👤 Creating superuser..."
-	docker-compose -f docker-compose.dev.yml exec rawad_backend python manage.py createsuperuser
+	docker-compose -f docker-compose.dev.yml exec web python manage.py createsuperuser
 
 collectstatic:
 	@echo "📁 Collecting static files..."
-	docker-compose -f docker-compose.dev.yml exec rawad_backend python manage.py collectstatic --noinput
+	docker-compose -f docker-compose.dev.yml exec web python manage.py collectstatic --noinput

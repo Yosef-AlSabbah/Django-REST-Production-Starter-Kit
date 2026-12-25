@@ -1,8 +1,7 @@
 """
-Celery configuration for Rawad Al Furas application.
+Celery configuration.
 
-This module configures Celery for handling asynchronous tasks
-in the job matching, freelance, and donation system.
+This module configures Celery for handling asynchronous tasks.
 """
 
 import os
@@ -14,7 +13,7 @@ from django.conf import settings
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings.production")
 
 # Create the Celery application
-app = Celery("rawad_al_furas")
+app = Celery("core")
 
 # Using a string here means the worker doesn't have to serialize
 # the configuration object to child processes.

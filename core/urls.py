@@ -1,5 +1,5 @@
 """
-URL configuration for Rawad Al Furas project.
+URL configuration.
 
 The `urlpatterns` list routes URLs to views. For more information please see:
     https://docs.djangoproject.com/en/5.2/topics/http/urls/
@@ -27,7 +27,11 @@ from rest_framework_simplejwt.views import (
 def health_check(request):
     """Health check endpoint for load balancers and monitoring."""
     return JsonResponse(
-        {"status": "healthy", "service": "Rawad Al Furas API", "version": "1.0.0"}
+        {
+            "status": "healthy",
+            "service": f"{settings.PROJECT_NAME} API",
+            "version": "1.0.0",
+        }
     )
 
 
@@ -36,7 +40,7 @@ def api_root(request):
     """API root endpoint with available endpoints."""
     return JsonResponse(
         {
-            "message": "Welcome to Rawad Al Furas API",
+            "message": f"Welcome to {settings.PROJECT_NAME} API",
             "version": "1.0.0",
             "endpoints": {
                 "auth": "/api/auth/",
@@ -78,10 +82,7 @@ urlpatterns = [
         name="swagger-ui",
     ),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
-    # Your app URLs will go here
-    # path("api/jobs/", include("jobs.urls")),
-    # path("api/freelance/", include("freelance.urls")),
-    # path("api/donations/", include("donations.urls")),
+    # Application URLs go here.
 ]
 
 # Serve media files in development
@@ -97,6 +98,6 @@ if settings.DEBUG:
     ] + urlpatterns
 
 # Custom admin configuration
-admin.site.site_header = "Rawad Al Furas Administration"
-admin.site.site_title = "Rawad Al Furas Admin"
-admin.site.index_title = "Welcome to Rawad Al Furas Administration"
+admin.site.site_header = f"{settings.PROJECT_NAME} administration"
+admin.site.site_title = f"{settings.PROJECT_NAME} admin"
+admin.site.index_title = "Site administration"

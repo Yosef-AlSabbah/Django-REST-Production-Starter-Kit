@@ -1,5 +1,5 @@
 """
-Configuration file for the Rawad Al Furas application using pydantic-settings.
+Configuration using pydantic-settings.
 
 This module defines environment variables and configuration settings
 for the application using the pydantic-settings library. It provides
@@ -13,7 +13,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """
     Application settings class that inherits from BaseSettings.
-    This class defines the configuration settings for the Rawad Al Furas application.
+    This class defines the configuration settings for the application.
     """
 
     model_config = SettingsConfigDict(
@@ -22,6 +22,10 @@ class Settings(BaseSettings):
         case_sensitive=True,  # Make environment variable names case-sensitive
         extra="ignore",
     )
+
+    # Project identity
+    PROJECT_NAME: str = "Django REST Starter"
+    PROJECT_SLUG: str = "django-rest-starter"
 
     # Django Core Settings
     DEBUG: bool = False
@@ -32,7 +36,6 @@ class Settings(BaseSettings):
     CORS_ALLOWED_ORIGINS: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "https://rawad.local",
     ]
     CORS_ALLOW_CREDENTIALS: bool = True
 
@@ -40,9 +43,9 @@ class Settings(BaseSettings):
     INTERNAL_IPS: list[str] = ["127.0.0.1", "localhost"]
 
     # Redis Configuration
-    REDIS_HOST: str = "rawad_redis"
+    REDIS_HOST: str = "redis"
     REDIS_PORT: int = 6379
-    REDIS_PASSWORD: str = "rawad_redis_password_2025"
+    REDIS_PASSWORD: str = "app_redis_password"
 
     # Cache Configuration
     CACHE_DB_INDEX: int = 0
@@ -57,10 +60,10 @@ class Settings(BaseSettings):
     CELERY_ENABLE_UTC: bool = True
 
     # PostgreSQL Database Configuration
-    POSTGRES_NAME: str = "rawad_db"
-    POSTGRES_USER: str = "rawad_user"
-    POSTGRES_PASSWORD: str = "rawad_password_2025"
-    POSTGRES_HOST: str = "rawad_database"
+    POSTGRES_NAME: str = "app"
+    POSTGRES_USER: str = "app"
+    POSTGRES_PASSWORD: str = "app_password"
+    POSTGRES_HOST: str = "db"
     POSTGRES_PORT: int = 5432
 
     # File Upload Settings
@@ -78,7 +81,7 @@ class Settings(BaseSettings):
     EMAIL_USE_TLS: bool = True
     EMAIL_HOST_USER: str = ""
     EMAIL_HOST_PASSWORD: str = ""
-    DEFAULT_FROM_EMAIL: str = "noreply@rawad.com"
+    DEFAULT_FROM_EMAIL: str = "noreply@example.com"
 
 
 settings = Settings()

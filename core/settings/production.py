@@ -1,5 +1,5 @@
 """
-Production settings for Rawad Al Furas application.
+Production settings.
 
 This module contains production-specific settings that override
 the base settings for secure and optimized production deployment.
@@ -9,13 +9,6 @@ from .base import *
 
 # Production Security Settings
 DEBUG = False
-ALLOWED_HOSTS = [
-    "rawad.com",
-    "www.rawad.com",
-    "api.rawad.com",
-    "localhost",
-    "127.0.0.1",
-]
 
 # Security Middleware
 SECURE_SSL_REDIRECT = True
@@ -52,11 +45,6 @@ if "debug_toolbar.middleware.DebugToolbarMiddleware" in MIDDLEWARE:
 
 # CORS Settings for Production
 CORS_ALLOW_ALL_ORIGINS = False
-CORS_ALLOWED_ORIGINS = [
-    "https://rawad.com",
-    "https://www.rawad.com",
-    "https://app.rawad.com",
-]
 
 # Email Configuration for Production
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"

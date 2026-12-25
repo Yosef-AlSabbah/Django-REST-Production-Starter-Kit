@@ -1,5 +1,5 @@
 """
-Development settings for Rawad Al Furas application.
+Development settings.
 
 This module contains development-specific settings that override
 the base settings for local development with enhanced debugging.
@@ -15,10 +15,10 @@ ALLOWED_HOSTS = ["*"]
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": "rawad_db_dev",
-        "USER": "rawad_user",
-        "PASSWORD": "rawad_dev_password",
-        "HOST": "rawad_database",
+        "NAME": "app_dev",
+        "USER": "app",
+        "PASSWORD": "dev_password",
+        "HOST": "db",
         "PORT": "5432",
     }
 }
@@ -27,7 +27,7 @@ DATABASES = {
 # Redis Settings for Development
 def get_redis_url_dev(db_index: int) -> str:
     """Generate Redis URL for development environment."""
-    return f"redis://:rawad_dev_redis_password@rawad_redis:6379/{db_index}"
+    return f"redis://:dev_redis_password@redis:6379/{db_index}"
 
 
 # Override Redis configuration for development
@@ -38,7 +38,7 @@ CACHES = {
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         },
-        "KEY_PREFIX": "rawad_dev_cache",
+        "KEY_PREFIX": f"{PROJECT_SLUG}-dev",
         "TIMEOUT": 60,  # Short timeout for development
     }
 }
