@@ -9,3 +9,4 @@ class NoteSerializer(serializers.ModelSerializer):
         model = Note
         fields = ("id", "title", "body", "is_archived", "created_at", "updated_at")
         read_only_fields = ("id", "created_at", "updated_at")
+        extra_kwargs = {"body": {"max_length": 10_000}}

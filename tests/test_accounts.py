@@ -41,3 +41,26 @@ def test_admin_can_add_and_edit_users(client):
     assert response["Location"] == change
     assert client.get(change).status_code == 200
     assert client.get(reverse("admin:accounts_user_changelist")).status_code == 200
+
+
+def test_activating_in_the_admin_ends_the_wait_for_a_confirmation(client):
+    client.force_login(User.objects.create_superuser("admin@example.com", PASSWORD))
+    user = User.objects.create_user(
+        "new@example.com", PASSWORD, is_active=False, awaiting_activation=True
+    )
+
+    client.post(
+        reverse("admin:accounts_user_change", args=[user.pk]),
+        {
+            "email": user.email,
+            "is_active": "on",
+            "awaiting_activation": "on",
+            "date_joined_0": "2026-01-01",
+            "date_joined_1": "00:00:00",
+        },
+    )
+
+    # Otherwise the owner could undo a later deactivation by email.
+    user.refresh_from_db()
+    assert user.is_active
+    assert not user.awaiting_activation

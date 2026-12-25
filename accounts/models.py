@@ -58,6 +58,13 @@ class User(AbstractUser):
         unique=True,
         error_messages={"unique": "A user with that email address already exists."},
     )
+    awaiting_activation = models.BooleanField(
+        default=False,
+        help_text=(
+            "The address has to be confirmed before the account becomes active. "
+            "Clear this to keep the owner from activating the account by email."
+        ),
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

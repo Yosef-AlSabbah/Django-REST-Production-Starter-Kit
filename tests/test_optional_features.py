@@ -50,25 +50,19 @@ def test_uploads_go_to_s3_with_signed_addresses():
     assert "Signature=" in url
 
 
-def test_errors_are_reported_without_personal_data():
-    script = """
+REPORTED = """
 import json, sentry_sdk
-from django.test import Client
-from accounts.models import User
-from core import urls
 from unittest import mock
 
 events = []
 sentry_sdk.get_client().options["before_send"] = lambda e, h: events.append(e)
-with mock.patch("accounts.views.UserViewSet.create", side_effect=RuntimeError("bug")):
-    Client(raise_request_exception=False).post(
-        "/api/v1/auth/users/?ref=query-value",
-        {"email": "person@example.com", "password": "body-value"},
-        headers={"X-Forwarded-Proto": "https", "Cookie": "a=cookie-value",
-                 "X-Forwarded-For": "203.0.113.9"},
-    )
+{code}
 print(json.dumps(events, default=str))
 """
+
+
+def reported_events(code):
+    script = REPORTED.format(code=code)
     output = evaluate(
         f"exec({script!r})",
         ALLOWED_HOSTS="testserver",
@@ -77,9 +71,30 @@ print(json.dumps(events, default=str))
         THROTTLE_USER="",
         THROTTLE_AUTH="",
     )
+    return json.loads(output.splitlines()[-1]), output
 
-    events = json.loads(output.splitlines()[-1])
+
+def test_errors_are_reported_without_personal_data():
+    # Through the WSGI application, where the SDK reads the request.
+    events, output = reported_events("""
+import io
+from django.test import RequestFactory
+from core.wsgi import application
+
+environ = RequestFactory(headers={
+    "X-Forwarded-Proto": "https", "X-Forwarded-For": "203.0.113.9",
+    "X-Real-IP": "203.0.113.9", "Cookie": "a=cookie-value",
+}).post(
+    "/api/v1/auth/users/?ref=query-value",
+    {"email": "person@example.com", "password": "body-value"},
+    content_type="application/json",
+).environ
+with mock.patch("accounts.views.UserViewSet.create", side_effect=RuntimeError("bug")):
+    list(application(environ, lambda *args: None))
+""")
+
     assert events[0]["exception"]["values"][-1]["value"] == "bug"
+    assert events[0]["request"]["method"] == "POST"
     for value in (
         "person@example.com",
         "body-value",
@@ -88,6 +103,19 @@ print(json.dumps(events, default=str))
         "203.0.113.9",
     ):
         assert value not in output
+
+
+def test_failed_tasks_are_reported_without_their_arguments():
+    events, output = reported_events("""
+from core.tasks import send_email
+
+with mock.patch("core.tasks.send_mail", side_effect=RuntimeError("bug")):
+    send_email.apply(args=("Subject", "secret-link", ["person@example.com"]))
+""")
+
+    assert events[0]["extra"]["celery-job"]["task_name"] == "core.tasks.send_email"
+    assert "secret-link" not in output
+    assert "person@example.com" not in output
 
 
 @pytest.fixture

@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.core.signals import got_request_exception
 from django.urls import reverse
@@ -83,3 +85,11 @@ def test_schema_describes_the_envelope():
 
     assert set(success["properties"]) == {"success", "message", "data"}
     assert "default" in responses
+
+
+@pytest.mark.parametrize("path", ["/api/docs/", "/api/redoc/"])
+def test_documentation_pages_load_no_external_scripts(client, path):
+    page = client.get(path).text
+
+    assert "/static/drf_spectacular_sidecar/" in page
+    assert not re.search(r'<script[^>]+src="(?:https?:)?//', page)

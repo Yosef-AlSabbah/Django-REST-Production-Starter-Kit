@@ -1,5 +1,8 @@
+from typing import Any
+
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.http import HttpRequest
 
 from .models import User
 
@@ -17,6 +20,7 @@ class UserAdmin(BaseUserAdmin):
             {
                 "fields": (
                     "is_active",
+                    "awaiting_activation",
                     "is_staff",
                     "is_superuser",
                     "groups",
@@ -35,3 +39,10 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     )
+
+    def save_model(
+        self, request: HttpRequest, obj: User, form: Any, change: bool
+    ) -> None:
+        if obj.is_active:
+            obj.awaiting_activation = False
+        super().save_model(request, obj, form, change)

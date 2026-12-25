@@ -38,6 +38,7 @@ THIRD_PARTY_APPS = [
     "django_filters",
     "djoser",
     "drf_spectacular",
+    "drf_spectacular_sidecar",
     "drf_standardized_responses",
     "rest_framework",
     "rest_framework_simplejwt",
@@ -188,6 +189,7 @@ FRONTEND = urlsplit(settings.FRONTEND_URL)
 DJOSER = {
     "SEND_ACTIVATION_EMAIL": settings.REQUIRE_EMAIL_ACTIVATION,
     "PASSWORD_CHANGED_EMAIL_CONFIRMATION": True,
+    "TOKEN_MODEL": None,  # Logins use JSON Web Tokens
     # Pages of the front end that the emails link to
     "ACTIVATION_URL": "activate/{uid}/{token}",
     "PASSWORD_RESET_CONFIRM_URL": "password-reset/{uid}/{token}",
@@ -246,6 +248,10 @@ SPECTACULAR_SETTINGS = {
         "core.schema.add_envelope",
     ],
     "COMPONENT_SPLIT_REQUEST": True,
+    # Serve the documentation pages without scripts from other hosts.
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
 }
 
 CORS_ALLOWED_ORIGINS = settings.CORS_ALLOWED_ORIGINS

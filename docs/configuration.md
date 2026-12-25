@@ -49,7 +49,7 @@ empty value removes the limit.
 | --- | --- | --- |
 | `THROTTLE_ANON` | Requests without a login, per client address | `60/min` |
 | `THROTTLE_USER` | Requests of one user | `600/min` |
-| `THROTTLE_AUTH` | Login, registration and password reset, per client address | `10/min` |
+| `THROTTLE_AUTH` | Login (the admin included), registration and password reset, per client address; and requests that ask for the current password, per account | `10/min` |
 | `TRUSTED_PROXY_COUNT` | Proxies in front of the application, counting nginx. The client address is taken from `X-Forwarded-For` accordingly, so a wrong value lets clients avoid the limits | `1` |
 
 ## Accounts

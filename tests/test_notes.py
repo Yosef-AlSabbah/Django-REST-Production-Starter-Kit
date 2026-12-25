@@ -2,7 +2,7 @@ import pytest
 from django.contrib.auth import get_user_model
 
 from notes.models import Note
-from notes.tasks import email_note
+from notes.tasks import email_summary
 
 pytestmark = pytest.mark.django_db
 URL = "/api/v1/notes/"
@@ -73,19 +73,34 @@ def test_update_and_delete(user_api, note):
     assert not Note.objects.exists()
 
 
-def test_email_is_sent_in_the_background(user_api, note, mailoutbox):
-    response = user_api.post(f"{URL}{note.pk}/email/")
+def test_long_notes_are_refused(user_api):
+    response = user_api.post(URL, {"title": "Long", "body": "x" * 10_001})
+
+    assert response.status_code == 400
+
+
+def test_summary_is_emailed_without_user_content(user_api, note, mailoutbox):
+    response = user_api.post(f"{URL}email_summary/")
 
     assert response.status_code == 202
-    assert mailoutbox[0].to == ["user@example.com"]
-    assert mailoutbox[0].body == "Milk"
+    message = mailoutbox[0]
+    assert message.to == ["user@example.com"]
+    assert "Notes: 1" in message.body
+    assert note.title not in message.subject + message.body
+    assert note.body not in message.subject + message.body
 
 
-def test_email_task_ignores_deleted_notes(note, mailoutbox):
-    pk = note.pk
-    note.delete()
+def test_summary_emails_are_limited(user_api):
+    statuses = [user_api.post(f"{URL}email_summary/").status_code for _ in range(6)]
 
-    email_note.delay(pk)
+    assert statuses == [202] * 5 + [429]
+
+
+def test_summary_task_ignores_deleted_users(user, mailoutbox):
+    pk = user.pk
+    user.delete()
+
+    email_summary.delay(pk)
 
     assert not mailoutbox
 

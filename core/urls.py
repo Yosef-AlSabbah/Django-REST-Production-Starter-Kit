@@ -10,6 +10,8 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from accounts.views import admin_login
+
 from .views import api_root
 
 v1 = [
@@ -18,6 +20,7 @@ v1 = [
 ]
 
 urlpatterns = [
+    path("admin/login/", admin_login),  # Before the admin, to limit attempts
     path("admin/", admin.site.urls),
     path("api/", api_root, name="api-root"),
     path("api/v1/", include((v1, "api"), namespace="v1")),
