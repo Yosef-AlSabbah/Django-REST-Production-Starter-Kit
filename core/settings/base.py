@@ -54,6 +54,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "core.health.HealthCheckMiddleware",
+    "core.observability.RequestLogMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -64,6 +65,9 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+if settings.METRICS_ENABLED:
+    MIDDLEWARE.insert(1, "core.metrics.MetricsMiddleware")
 
 ROOT_URLCONF = "core.urls"
 WSGI_APPLICATION = "core.wsgi.application"
@@ -265,6 +269,21 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
+if settings.S3_BUCKET_NAME:
+    # Files are private: their addresses are signed and expire.
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": settings.S3_BUCKET_NAME,
+            "endpoint_url": settings.S3_ENDPOINT_URL or None,
+            "region_name": settings.S3_REGION_NAME or None,
+            "access_key": settings.S3_ACCESS_KEY_ID or None,
+            "secret_key": settings.S3_SECRET_ACCESS_KEY or None,
+            "file_overwrite": False,
+            "querystring_auth": True,
+            "signature_version": "s3v4",
+        },
+    }
 DATA_UPLOAD_MAX_MEMORY_SIZE = settings.MAX_UPLOAD_SIZE
 
 # Email
@@ -288,18 +307,25 @@ X_FRAME_OPTIONS = "DENY"
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {"request_id": {"()": "core.observability.RequestIdFilter"}},
     "formatters": {
         "console": {
-            "format": "{asctime} {levelname} {name} {message}",
+            "format": "{asctime} {levelname} {name} [{request_id}] {message}",
             "style": "{",
         },
+        "json": {"()": "core.observability.JsonFormatter"},
     },
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "console"},
+        "console": {
+            "class": "logging.StreamHandler",
+            "filters": ["request_id"],
+            "formatter": settings.LOG_FORMAT,
+        },
     },
     "root": {"handlers": ["console"], "level": settings.LOG_LEVEL},
     "loggers": {
         "django": {"level": settings.LOG_LEVEL, "handlers": [], "propagate": True},
-        "django.server": {"level": "INFO", "handlers": [], "propagate": True},
+        # Requests are logged by RequestLogMiddleware.
+        "django.server": {"level": "WARNING", "handlers": [], "propagate": True},
     },
 }

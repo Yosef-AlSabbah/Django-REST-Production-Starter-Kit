@@ -4,6 +4,7 @@ from .base import *
 
 DEBUG = True
 SECRET_KEY = SECRET_KEY or "insecure-key-for-local-development-only-do-not-deploy"
+LOGGING["handlers"]["console"]["formatter"] = "console"
 ALLOWED_HOSTS = ["*"]
 CORS_ALLOW_ALL_ORIGINS = True
 

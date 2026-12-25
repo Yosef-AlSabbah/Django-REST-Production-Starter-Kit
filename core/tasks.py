@@ -1,13 +1,28 @@
 """Maintenance and delivery tasks shared by the whole project."""
 
 import smtplib
+from typing import Any
 
-from celery import shared_task
+from celery import Task, shared_task
 from django.core.mail import send_mail
 from django.core.management import call_command
 
 
+class PrivateTask(Task):
+    """
+    Task whose arguments stay out of the logs.
+
+    Celery logs the arguments of every task. Use this as ``base`` when they hold
+    personal data or secrets, such as the link in a password reset email.
+    """
+
+    def apply_async(self, args: Any = None, kwargs: Any = None, **options: Any) -> Any:
+        options["argsrepr"] = options["kwargsrepr"] = "<hidden>"
+        return super().apply_async(args, kwargs, **options)
+
+
 @shared_task(
+    base=PrivateTask,
     autoretry_for=(smtplib.SMTPException, OSError),
     retry_backoff=30,
     retry_backoff_max=600,

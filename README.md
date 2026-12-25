@@ -19,7 +19,8 @@ refuse to run with unsafe values.
 | Background work | Celery worker and scheduler, with working maintenance tasks |
 | Configuration | Typed environment variables; production reports every missing or placeholder secret and stops |
 | Containers | One multi-stage image, unprivileged user, HTTPS in nginx, migrations run once per deployment |
-| Operations | Separate liveness and readiness checks, logs on standard output |
+| Operations | Separate liveness and readiness checks, JSON logs with a request id that follows a request into its tasks |
+| Optional | [Error tracking, Prometheus metrics and S3-compatible storage](docs/optional-features.md), installed only when used |
 | Quality | pytest, Ruff, pre-commit, and CI that starts both stacks and scans the image |
 
 Consider something else if you need server-rendered pages, a front end in the same
@@ -75,6 +76,7 @@ core/                 Project package
   settings/           base, development, test and production settings
     config.py         Environment variables and production safety checks
   health.py           Liveness and readiness checks
+  observability.py    Request ids and structured logs
   tasks.py            Shared Celery tasks
   urls.py             Routes
 config/               gunicorn and nginx configuration
@@ -202,8 +204,6 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
-- Request ids, structured logs, optional error tracking and metrics
-- Optional S3-compatible storage
 - Backups, a dev container and deployment guides
 
 ## Contributing

@@ -10,6 +10,7 @@ missing or is a known placeholder.
 
 import json
 import os
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -26,6 +27,12 @@ ENV_FILE = os.environ.get("ENV_FILE", str(BASE_DIR / ".env")) or None
 MIN_SECRET_KEY_LENGTH = 50
 MIN_PASSWORD_LENGTH = 12
 PLACEHOLDER_MARKERS = ("change-me", "changeme", "insecure", "placeholder", "your-")
+# Extra in pyproject.toml: the setting that turns it on, and a module it installs
+OPTIONAL_FEATURES = {
+    "metrics": ("METRICS_ENABLED", "prometheus_client"),
+    "s3": ("S3_BUCKET_NAME", "storages"),
+    "sentry": ("SENTRY_DSN", "sentry_sdk"),
+}
 KNOWN_DEFAULTS = {"password", "postgres", "redis", "secret", "admin"}
 
 
@@ -72,6 +79,7 @@ class Settings(BaseSettings):
     ALLOWED_HOSTS: StringList = []
     CSRF_TRUSTED_ORIGINS: StringList = []
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    LOG_FORMAT: Literal["json", "console"] = "json"
     MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024
 
     # HTTPS
@@ -115,6 +123,21 @@ class Settings(BaseSettings):
     CELERY_BROKER_DB_INDEX: int = 1
     CELERY_RESULT_BACKEND_DB_INDEX: int = 2
 
+    # S3-compatible storage for uploads. Needs the "s3" extra.
+    S3_BUCKET_NAME: str = ""
+    S3_ENDPOINT_URL: str = ""
+    S3_REGION_NAME: str = ""
+    S3_ACCESS_KEY_ID: str = ""
+    S3_SECRET_ACCESS_KEY: str = ""
+
+    # Error tracking. Needs the "sentry" extra.
+    SENTRY_DSN: str = ""
+    SENTRY_ENVIRONMENT: str = "production"
+    SENTRY_TRACES_SAMPLE_RATE: float = Field(default=0.0, ge=0, le=1)
+
+    # Prometheus metrics. Needs the "metrics" extra.
+    METRICS_ENABLED: bool = False
+
     # Email
     EMAIL_BACKEND: str = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST: str = "localhost"
@@ -147,6 +170,12 @@ class Settings(BaseSettings):
             problems.append("ALLOWED_HOSTS must list the hosts the API serves.")
         elif "*" in self.ALLOWED_HOSTS:
             problems.append("ALLOWED_HOSTS must not contain '*'.")
+        for extra, (setting, module) in OPTIONAL_FEATURES.items():
+            if getattr(self, setting) and not find_spec(module):
+                problems.append(
+                    f'{setting} needs the "{extra}" extra: add it to EXTRAS and '
+                    "rebuild the image."
+                )
         return problems
 
     def assert_production_ready(self) -> None:

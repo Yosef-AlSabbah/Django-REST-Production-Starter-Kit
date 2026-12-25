@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 import pytest
+from celery.signals import before_task_publish
 from django.contrib.sessions.models import Session
 from django.utils import timezone
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
@@ -20,6 +21,28 @@ def test_send_email(mailoutbox):
     tasks.send_email.delay("Subject", "Body", ["user@example.com"])
 
     assert mailoutbox[0].to == ["user@example.com"]
+
+
+def test_email_content_stays_out_of_the_logs():
+    published = {}
+
+    @before_task_publish.connect
+    def capture(headers, **kwargs):
+        published.update(headers)
+
+    with app.connection_for_write("memory://") as connection:
+        app.conf.task_always_eager = False
+        try:
+            tasks.send_email.apply_async(
+                args=("Subject", "secret-link", ["user@example.com"]),
+                connection=connection,
+                ignore_result=True,
+            )
+        finally:
+            app.conf.task_always_eager = True
+
+    assert published["task"] == "core.tasks.send_email"
+    assert "secret-link" not in str(published)
 
 
 @pytest.mark.django_db

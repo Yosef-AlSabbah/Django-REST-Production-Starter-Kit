@@ -21,6 +21,7 @@ Lists accept comma-separated text (`a.example.com,b.example.com`) or JSON.
 | `ALLOWED_HOSTS` | Hosts the API serves; `*` is refused | Required |
 | `CSRF_TRUSTED_ORIGINS` | Origins, with scheme, that may submit admin forms from another host | Empty |
 | `LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` | `INFO` |
+| `LOG_FORMAT` | `json`, or `console` for reading by eye | `json` |
 | `MAX_UPLOAD_SIZE` | Largest request body in bytes | `10485760` (10 MB) |
 
 ## HTTPS
@@ -81,6 +82,22 @@ empty value removes the limit.
 | `CELERY_BROKER_DB_INDEX` | Database for queued tasks | `1` |
 | `CELERY_RESULT_BACKEND_DB_INDEX` | Database for task results | `2` |
 
+## Optional features
+
+See [Optional features](optional-features.md) for how to turn them on.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `S3_BUCKET_NAME` | Bucket for uploads; turns on S3 storage | Empty |
+| `S3_ENDPOINT_URL` | Address of the service, for services other than AWS | Empty |
+| `S3_REGION_NAME` | Region | Empty |
+| `S3_ACCESS_KEY_ID` | Access key | Empty |
+| `S3_SECRET_ACCESS_KEY` | Secret key | Empty |
+| `SENTRY_DSN` | Project address; turns on error tracking | Empty |
+| `SENTRY_ENVIRONMENT` | Environment shown with each error | `production` |
+| `SENTRY_TRACES_SAMPLE_RATE` | Share of requests traced, from 0 to 1 | `0` |
+| `METRICS_ENABLED` | Offer Prometheus metrics at `/metrics` | `False` |
+
 ## Email
 
 | Variable | Purpose | Default |
@@ -103,6 +120,7 @@ These are read by Docker Compose and gunicorn, not by Django.
 | `HTTP_PORT`, `HTTPS_PORT` | Published ports. The redirect to HTTPS assumes port 443 | `80`, `443` |
 | `TLS_CERTIFICATES` | Directory with `fullchain.pem` and `privkey.pem` | Self-signed |
 | `ACME_WEBROOT` | Directory for HTTP-01 challenges | Empty volume |
+| `EXTRAS` | Optional features built into the image, separated by spaces: `metrics`, `s3`, `sentry` | Empty |
 | `IMAGE_TAG` | Tag of the application image | `latest` |
 | `WEB_CONCURRENCY`, `WEB_THREADS` | gunicorn processes, and threads in each | `2`, `4` |
 | `WEB_TIMEOUT` | Seconds before a stuck gunicorn worker is restarted | `30` |

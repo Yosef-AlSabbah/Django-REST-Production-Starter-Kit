@@ -58,12 +58,12 @@ jobs:
         with:
           persist-credentials: false
       - run: pipx install "uv==$UV_VERSION"
-      - run: uv sync --frozen
+      - run: uv sync --frozen --all-extras
       - name: Check for missing migrations
         run: uv run --frozen python manage.py makemigrations --check --dry-run
         env:
           DJANGO_SETTINGS_MODULE: core.settings.test
-      - run: uv run --frozen pytest --cov --cov-fail-under=85
+      - run: uv run --frozen --all-extras pytest --cov --cov-fail-under=85
 
   containers:
     name: Containers (${{ matrix.stack }})

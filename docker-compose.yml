@@ -64,6 +64,8 @@ services:
     build:
       context: .
       target: production
+      args:
+        EXTRAS: ${EXTRAS:-}
     command: ["sh", "scripts/release.sh"]
     environment:
       <<: *app-environment
@@ -94,7 +96,7 @@ services:
 
   worker:
     <<: *app
-    command: ["celery", "-A", "core", "worker", "--loglevel=info", "--concurrency=2"]
+    command: ["celery", "-A", "core", "worker", "--concurrency=2"]
     depends_on:
       release:
         condition: service_completed_successfully
@@ -108,7 +110,7 @@ services:
   # Sends scheduled tasks to the worker. Run exactly one.
   beat:
     <<: *app
-    command: ["celery", "-A", "core", "beat", "--loglevel=info", "--schedule=/tmp/celerybeat-schedule"]
+    command: ["celery", "-A", "core", "beat", "--schedule=/tmp/celerybeat-schedule"]
     depends_on:
       release:
         condition: service_completed_successfully

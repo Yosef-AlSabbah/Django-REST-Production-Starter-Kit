@@ -18,6 +18,8 @@ worth applying to projects already made from the template.
 
 ### Added
 
+- JSON logs, and request ids that appear in responses, logs and tasks
+- Optional error tracking, Prometheus metrics and S3-compatible storage
 - `scripts/init_project.py`, which names a new project and removes template files
 - An example app, `notes`
 - A custom user model with email login, in place of Django's
@@ -48,6 +50,8 @@ worth applying to projects already made from the template.
 
 ### Fixed
 
+- Unexpected exceptions were turned into ordinary responses, which hid them from error
+  tracking and from transaction rollback.
 - Production could not connect to PostgreSQL because of an invalid isolation level.
 - Copying `.env.example` to `.env` stopped the project from starting.
 - No Celery task was registered.
