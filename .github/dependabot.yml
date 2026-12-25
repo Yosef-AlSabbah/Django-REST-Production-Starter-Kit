@@ -16,6 +16,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Django 5.2 supports Python up to 3.14.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: docker-compose
     directory: /
