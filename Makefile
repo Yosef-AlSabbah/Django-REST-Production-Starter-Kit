@@ -1,42 +1,60 @@
-# Development Environment
-dev-up:
-	@echo "🚀 Starting development environment with live reloading..."
-	docker-compose -f docker-compose.dev.yml up -d
-	@echo "✅ Development environment started!"
-	@echo "🌐 API: http://localhost:8000"
-	@echo "📚 Docs: http://localhost:8000/api/docs/"
-	@echo "🔧 Admin: http://localhost:8000/admin/"
-	@echo "🔄 Code changes will be reflected automatically!"
+# Files created in the development containers belong to the current user.
+export DEV_UID := $(shell id -u)
+export DEV_GID := $(shell id -g)
 
-dev-down:
-	@echo "🛑 Stopping development environment..."
-	docker-compose -f docker-compose.dev.yml down
+DEV := docker compose -f docker-compose.dev.yml
+PROD := docker compose -f docker-compose.yml
 
-dev-logs:
-	@echo "📋 Showing development logs..."
-	docker-compose -f docker-compose.dev.yml logs -f
+.DEFAULT_GOAL := help
+.PHONY: help up down logs shell migrate migrations superuser test lint format \
+	env prod-up prod-down prod-logs
 
-dev-shell:
-	@echo "🐚 Accessing development container shell..."
-	docker-compose -f docker-compose.dev.yml exec web bash
+help: ## List the available commands
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | \
+		awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
 
-dev-rebuild:
-	@echo "🔨 Rebuilding development containers..."
-	docker-compose -f docker-compose.dev.yml build --no-cache
+# Development
 
-# Django Commands (for development)
-migrate:
-	@echo "🗃️  Running database migrations..."
-	docker-compose -f docker-compose.dev.yml exec web python manage.py migrate
+up: ## Build and start the development stack
+	$(DEV) up --build --detach --wait
 
-makemigrations:
-	@echo "📝 Creating new migrations..."
-	docker-compose -f docker-compose.dev.yml exec web python manage.py makemigrations
+down: ## Stop the development stack
+	$(DEV) down
 
-superuser:
-	@echo "👤 Creating superuser..."
-	docker-compose -f docker-compose.dev.yml exec web python manage.py createsuperuser
+logs: ## Follow the development logs
+	$(DEV) logs --follow
 
-collectstatic:
-	@echo "📁 Collecting static files..."
-	docker-compose -f docker-compose.dev.yml exec web python manage.py collectstatic --noinput
+shell: ## Open a shell in the web container
+	$(DEV) exec web bash
+
+migrations: ## Create migrations for model changes
+	$(DEV) exec web python manage.py makemigrations
+
+migrate: ## Apply migrations
+	$(DEV) exec web python manage.py migrate
+
+superuser: ## Create an administrator
+	$(DEV) exec web python manage.py createsuperuser
+
+test: ## Run the test suite
+	$(DEV) exec web pytest
+
+lint: ## Check style and formatting
+	$(DEV) exec web sh -c "flake8 && black --check . && isort --check-only ."
+
+format: ## Format the code
+	$(DEV) exec web sh -c "isort . && black ."
+
+# Production
+
+env: ## Create .env with random secrets
+	python3 scripts/create_env.py
+
+prod-up: ## Build and start the production stack
+	$(PROD) up --build --detach --wait
+
+prod-down: ## Stop the production stack
+	$(PROD) down
+
+prod-logs: ## Follow the production logs
+	$(PROD) logs --follow

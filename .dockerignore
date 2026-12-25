@@ -1,0 +1,24 @@
+# Secrets and local configuration must never reach an image.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+.git
+.github
+.venv
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+**/__pycache__
+
+backups
+media
+staticfiles
+
+Dockerfile
+docker-compose*.yml
+*.md
+docs

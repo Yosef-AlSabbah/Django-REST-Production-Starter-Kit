@@ -1,90 +1,88 @@
+# Development stack. Needs no .env file; the passwords below are not secrets,
+# and every port is bound to the local machine only.
 name: ${PROJECT_SLUG:-django-rest-starter}-dev
+
+x-app: &app
+  image: ${PROJECT_SLUG:-django-rest-starter}:development
+  # Files created through the mounted source belong to this user.
+  user: "${DEV_UID:-1000}:${DEV_GID:-1000}"
+  environment:
+    DJANGO_SETTINGS_MODULE: core.settings.development
+    PROJECT_NAME: ${PROJECT_NAME:-Django REST Starter}
+    PROJECT_SLUG: ${PROJECT_SLUG:-django-rest-starter}
+    # Ignore .env, which holds the production configuration.
+    ENV_FILE: ""
+    HOME: /tmp
+    POSTGRES_HOST: db
+    POSTGRES_DB: app
+    POSTGRES_USER: app
+    POSTGRES_PASSWORD: development
+    REDIS_HOST: redis
+    REDIS_PASSWORD: development
+  volumes:
+    - .:/app
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
 
 services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: app_dev
+      POSTGRES_DB: app
       POSTGRES_USER: app
-      POSTGRES_PASSWORD: dev_password
+      POSTGRES_PASSWORD: development
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5433:5432"
-    restart: unless-stopped
+      - "127.0.0.1:${DEV_POSTGRES_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
   redis:
-    image: redis:8.0-alpine
-    command: redis-server --requirepass dev_redis_password
-    volumes:
-      - redis_data:/data
+    image: redis:8-alpine
+    command: redis-server --requirepass development
+    environment:
+      REDISCLI_AUTH: development
     ports:
-      - "6380:6379"
-    restart: unless-stopped
+      - "127.0.0.1:${DEV_REDIS_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
   web:
+    <<: *app
     build:
       context: .
-      dockerfile: Dockerfile.dev
-    environment:
-      - DJANGO_SETTINGS_MODULE=core.settings.development
-      - POSTGRES_HOST=db
-      - POSTGRES_USER=app
-      - POSTGRES_PASSWORD=dev_password
-      - POSTGRES_DB=app_dev
-      - REDIS_HOST=redis
-      - REDIS_PASSWORD=dev_redis_password
-    volumes:
-      # 🔥 LIVE CODE RELOADING - Mount your entire project
-      - .:/app
-      - /app/.venv  # Exclude virtual environment
-      # Don't mount staticfiles - let Django handle it internally
-      - ./media:/app/media
+      target: development
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
     ports:
-      - "8000:8000"
-    depends_on:
-      - db
-      - redis
-    restart: unless-stopped
-    # Override entrypoint to skip collectstatic in development
-    entrypoint: []
-    command: >
-      bash -c "
-        echo '🚀 Starting Development Server...'
-        source .venv/bin/activate
-        python manage.py migrate --noinput
-        python manage.py runserver 0.0.0.0:8000
-      "
+      - "127.0.0.1:${DEV_WEB_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.urlopen("http://127.0.0.1:8000/health/ready/", timeout=4)
+      interval: 5s
+      timeout: 5s
+      retries: 24
 
+  # Restarts when a Python file changes.
   worker:
-    build:
-      context: .
-      dockerfile: Dockerfile.dev
-    environment:
-      - DJANGO_SETTINGS_MODULE=core.settings.development
-      - POSTGRES_HOST=db
-      - POSTGRES_USER=app
-      - POSTGRES_PASSWORD=dev_password
-      - POSTGRES_DB=app_dev
-      - REDIS_HOST=redis
-      - REDIS_PASSWORD=dev_redis_password
-    volumes:
-      # 🔥 LIVE CODE RELOADING for Celery too
-      - .:/app
-      - /app/.venv
+    <<: *app
+    pull_policy: never
+    command: watchfiles --filter python "celery -A core worker --loglevel=info --concurrency=2" .
     depends_on:
-      - db
-      - redis
-    restart: unless-stopped
-    # Override entrypoint for Celery - no static files needed
-    entrypoint: []
-    command: >
-      bash -c "
-        echo '🔄 Starting Celery Worker...'
-        source .venv/bin/activate
-        celery -A core worker --loglevel=info --concurrency=2
-      "
+      web:
+        condition: service_healthy
 
 volumes:
   postgres_data:
-  redis_data:
