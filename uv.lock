@@ -733,7 +733,7 @@ requires-dist = [
     { name = "drf-standardized-responses", specifier = ">=0.1.4" },
     { name = "gunicorn", specifier = ">=25.1.0" },
     { name = "prometheus-client", marker = "extra == 'metrics'", specifier = ">=0.22.0" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.2.9" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "pydantic-settings", specifier = ">=2.10.0" },
     { name = "sentry-sdk", marker = "extra == 'sentry'", specifier = ">=3.1.0" },
     { name = "whitenoise", extras = ["brotli"], specifier = ">=6.12.0" },
