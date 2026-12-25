@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in the template does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a clean copy of the template if you can.
+      placeholder: |
+        1. make up
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: stack
+    attributes:
+      label: Where it happens
+      options: [Development stack, Production stack, Both, Outside Docker]
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `make logs` or `make prod-logs`. Remove secrets first.
+      render: text
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Ubuntu 24.04, Docker 29.0, template commit abc1234
+    validations:
+      required: true

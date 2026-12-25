@@ -1,0 +1,90 @@
+# Configuration
+
+Values are read from environment variables. In production they can also be in `.env`,
+which `make env` creates. Environment variables take precedence. The development stack
+sets its own values and ignores `.env`.
+
+Lists accept comma-separated text (`a.example.com,b.example.com`) or JSON.
+
+## Project
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `PROJECT_NAME` | Name shown in the API documentation and admin | `Django REST Starter` |
+| `PROJECT_SLUG` | Prefix for containers, volumes, images and cache keys | `django-rest-starter` |
+
+## Django
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `SECRET_KEY` | Signs sessions and tokens; at least 50 characters | Required |
+| `ALLOWED_HOSTS` | Hosts the API serves; `*` is refused | Required |
+| `CSRF_TRUSTED_ORIGINS` | Origins, with scheme, that may submit admin forms from another host | Empty |
+| `LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` | `INFO` |
+| `MAX_UPLOAD_SIZE` | Largest request body in bytes | `10485760` (10 MB) |
+
+## HTTPS
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `SECURE_SSL_REDIRECT` | Redirect HTTP requests to HTTPS | `True` |
+| `SECURE_HSTS_SECONDS` | How long browsers insist on HTTPS | `3600` |
+| `SECURE_HSTS_INCLUDE_SUBDOMAINS` | Apply that to every subdomain | `False` |
+| `SECURE_HSTS_PRELOAD` | Allow inclusion in browser preload lists | `False` |
+
+## CORS
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `CORS_ALLOWED_ORIGINS` | Browser applications allowed to call the API | Empty |
+| `CORS_ALLOW_CREDENTIALS` | Accept cookies from them; not needed for tokens | `False` |
+
+## PostgreSQL
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `POSTGRES_DB` | Database name | `app` |
+| `POSTGRES_USER` | User name | `app` |
+| `POSTGRES_PASSWORD` | Password; at least 12 characters | Required |
+| `POSTGRES_HOST` | Server | `db` in the containers, otherwise `localhost` |
+| `POSTGRES_PORT` | Port | `5432` |
+| `POSTGRES_SSLMODE` | libpq SSL mode; use `verify-full` or `require` for a remote server | `prefer` |
+
+## Redis
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `REDIS_HOST` | Server | `redis` in the containers, otherwise `localhost` |
+| `REDIS_PORT` | Port | `6379` |
+| `REDIS_PASSWORD` | Password; at least 12 characters | Required |
+| `REDIS_SSL` | Connect with TLS | `False` |
+| `CACHE_DB_INDEX` | Database for the cache | `0` |
+| `CELERY_BROKER_DB_INDEX` | Database for queued tasks | `1` |
+| `CELERY_RESULT_BACKEND_DB_INDEX` | Database for task results | `2` |
+
+## Email
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `EMAIL_BACKEND` | Django email backend | SMTP |
+| `EMAIL_HOST` | SMTP server | `localhost` |
+| `EMAIL_PORT` | Port | `587` |
+| `EMAIL_USE_TLS` | Use STARTTLS | `True` |
+| `EMAIL_HOST_USER` | User name | Empty |
+| `EMAIL_HOST_PASSWORD` | Password | Empty |
+| `DEFAULT_FROM_EMAIL` | Sender address | `noreply@example.com` |
+
+## Containers
+
+These are read by Docker Compose and gunicorn, not by Django.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD` | Administrator created at the next start; set all or none | Unset |
+| `HTTP_PORT`, `HTTPS_PORT` | Published ports. The redirect to HTTPS assumes port 443 | `80`, `443` |
+| `TLS_CERTIFICATES` | Directory with `fullchain.pem` and `privkey.pem` | Self-signed |
+| `ACME_WEBROOT` | Directory for HTTP-01 challenges | Empty volume |
+| `IMAGE_TAG` | Tag of the application image | `latest` |
+| `WEB_CONCURRENCY`, `WEB_THREADS` | gunicorn processes, and threads in each | `2`, `4` |
+| `WEB_TIMEOUT` | Seconds before a stuck gunicorn worker is restarted | `30` |
+| `DEV_WEB_PORT`, `DEV_POSTGRES_PORT`, `DEV_REDIS_PORT` | Published development ports | `8000`, `5433`, `6380` |
