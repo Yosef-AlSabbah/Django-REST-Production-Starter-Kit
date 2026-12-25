@@ -9,7 +9,7 @@ do not receive them automatically; security fixes are marked in
 ## Reporting a vulnerability
 
 Do not open a public issue. Use
-[GitHub's private vulnerability reporting](https://github.com/Yosef-AlSabbah/Django-REST-Production-Starter-Kit/security/advisories/new)
+[GitHub's private vulnerability reporting](https://github.com/Yosef-AlSabbah/django-rest-starter/security/advisories/new)
 and include:
 
 - the file or component affected

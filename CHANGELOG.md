@@ -6,6 +6,8 @@ worth applying to projects already made from the template.
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-25
+
 ### Security
 
 - The production image no longer creates an administrator with a known password. If you
@@ -15,7 +17,6 @@ worth applying to projects already made from the template.
 - `.env` is no longer copied into images. If you published an image built from an earlier
   version, replace every secret it contained.
 - PostgreSQL and Redis are no longer published by the production stack.
-
 - Only accounts that wait for their first confirmation, or for that of a new address, can
   be activated by email. An account that staff deactivated stays inactive.
 - The user endpoints give access to one's own account only, also for staff. Other

@@ -31,7 +31,7 @@ represents the project elsewhere.
 ## Reporting
 
 Report a problem privately to the maintainer through
-[GitHub's private reporting form](https://github.com/Yosef-AlSabbah/Django-REST-Production-Starter-Kit/security/advisories/new),
+[GitHub's private reporting form](https://github.com/Yosef-AlSabbah/django-rest-starter/security/advisories/new),
 with "Conduct" in the title. You can also
 [report content to GitHub](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam).
 Reports are handled promptly and fairly, and the reporter's identity is kept private.
