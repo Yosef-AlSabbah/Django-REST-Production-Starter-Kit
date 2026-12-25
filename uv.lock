@@ -729,7 +729,7 @@ requires-dist = [
     { name = "djangorestframework", specifier = ">=3.16.0" },
     { name = "djangorestframework-simplejwt", specifier = ">=5.5.1" },
     { name = "djoser", specifier = ">=2.3.1" },
-    { name = "drf-spectacular", extras = ["sidecar"], specifier = ">=0.28.0" },
+    { name = "drf-spectacular", extras = ["sidecar"], specifier = ">=0.30.0" },
     { name = "drf-standardized-responses", specifier = ">=0.1.4" },
     { name = "gunicorn", specifier = ">=25.1.0" },
     { name = "prometheus-client", marker = "extra == 'metrics'", specifier = ">=0.22.0" },
