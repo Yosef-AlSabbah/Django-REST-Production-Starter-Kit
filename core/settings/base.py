@@ -7,7 +7,7 @@ Use one of the environment modules as ``DJANGO_SETTINGS_MODULE``:
 """
 
 from datetime import timedelta
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from celery.schedules import crontab
 
@@ -45,6 +45,7 @@ THIRD_PARTY_APPS = [
 ]
 
 LOCAL_APPS = [
+    "accounts",
     "core",
 ]
 
@@ -155,6 +156,8 @@ CELERY_BEAT_SCHEDULE = {
 
 # Authentication
 
+AUTH_USER_MODEL = "accounts.User"
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{name}"}
     for name in (
@@ -172,11 +175,26 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": True,
+    # Changing the password ends every session that uses tokens.
+    "CHECK_REVOKE_TOKEN": True,
 }
 
+FRONTEND = urlsplit(settings.FRONTEND_URL)
 DJOSER = {
-    "PASSWORD_RESET_CONFIRM_URL": "password-reset/{uid}/{token}",
+    "SEND_ACTIVATION_EMAIL": settings.REQUIRE_EMAIL_ACTIVATION,
+    "PASSWORD_CHANGED_EMAIL_CONFIRMATION": True,
+    # Pages of the front end that the emails link to
     "ACTIVATION_URL": "activate/{uid}/{token}",
+    "PASSWORD_RESET_CONFIRM_URL": "password-reset/{uid}/{token}",
+    # Without FRONTEND_URL, links point to the host of the request.
+    "EMAIL_FRONTEND_PROTOCOL": FRONTEND.scheme,
+    "EMAIL_FRONTEND_DOMAIN": FRONTEND.netloc,
+    "EMAIL_FRONTEND_SITE_NAME": PROJECT_NAME,
+    "EMAIL": {
+        "activation": "accounts.emails.ActivationEmail",
+        "password_reset": "accounts.emails.PasswordResetEmail",
+        "password_changed_confirmation": "accounts.emails.PasswordChangedEmail",
+    },
 }
 
 # API
@@ -189,9 +207,19 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
-    "DEFAULT_PAGINATION_CLASS": (
-        "drf_standardized_responses.pagination.StandardPagination"
-    ),
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": settings.THROTTLE_ANON or None,
+        "user": settings.THROTTLE_USER or None,
+        "auth": settings.THROTTLE_AUTH or None,
+    },
+    "NUM_PROXIES": settings.TRUSTED_PROXY_COUNT,
+    "DEFAULT_VERSIONING_CLASS": "rest_framework.versioning.NamespaceVersioning",
+    "ALLOWED_VERSIONS": ["v1"],
+    "DEFAULT_PAGINATION_CLASS": "core.pagination.Pagination",
     "PAGE_SIZE": 20,
     "DEFAULT_FILTER_BACKENDS": [
         "django_filters.rest_framework.DjangoFilterBackend",
@@ -207,7 +235,11 @@ SPECTACULAR_SETTINGS = {
     "TITLE": f"{PROJECT_NAME} API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
-    "SCHEMA_PATH_PREFIX": "/api/",
+    "SCHEMA_PATH_PREFIX": r"/api/v[0-9]+",
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "core.schema.add_envelope",
+    ],
     "COMPONENT_SPLIT_REQUEST": True,
 }
 

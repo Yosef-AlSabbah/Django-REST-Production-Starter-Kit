@@ -13,8 +13,8 @@ refuse to run with unsafe values.
 
 | Area | Included |
 | --- | --- |
-| API | Django 5.2 LTS, Django REST Framework, one response format for results and errors, OpenAPI schema with Swagger UI and ReDoc |
-| Accounts | JWT access and refresh tokens with rotation and logout, registration, password reset by email |
+| API | Django 5.2 LTS, Django REST Framework, versioned routes, request limits, one response format for results and errors, and an OpenAPI schema that describes it |
+| Accounts | Custom user model with email login, JWT access and refresh tokens with rotation and logout, registration, optional email confirmation, password reset |
 | Background work | Celery worker and scheduler, with working maintenance tasks |
 | Configuration | Typed environment variables; production reports every missing or placeholder secret and stops |
 | Containers | One multi-stage image, unprivileged user, HTTPS in nginx, migrations run once per deployment |
@@ -63,6 +63,7 @@ printed in the logs (`make logs`).
 ## Project layout
 
 ```text
+accounts/             User model, login, registration and password reset
 core/                 Project package
   settings/           base, development, test and production settings
     config.py         Environment variables and production safety checks
@@ -93,12 +94,32 @@ important ones are below; [docs/configuration.md](docs/configuration.md) lists a
 | `POSTGRES_PASSWORD` | Database password | None; required |
 | `REDIS_PASSWORD` | Redis password | None; required |
 | `EMAIL_HOST` | SMTP server | `localhost` |
+| `FRONTEND_URL` | Front end that emails link to | Host of the request |
+
+## API
+
+| Route | Purpose |
+| --- | --- |
+| `POST /api/v1/auth/users/` | Register |
+| `GET`, `PATCH`, `DELETE /api/v1/auth/users/me/` | Read, change or delete the own account |
+| `POST /api/v1/auth/token/` | Log in |
+| `POST /api/v1/auth/token/refresh/` | Get new tokens |
+| `POST /api/v1/auth/token/blacklist/` | Log out |
+| `POST /api/v1/auth/users/reset_password/` | Request a password reset |
+| `GET /api/schema/` | OpenAPI schema |
+
+Every response has the same shape. Lists add `meta.pagination`, and errors add
+`errors` where there are details:
+
+```json
+{"success": true, "message": "Operation successful", "data": {}}
+```
 
 ## Adding an app
 
 1. Create it: `docker compose -f docker-compose.dev.yml exec web python manage.py startapp orders`
 2. Add `"orders"` to `LOCAL_APPS` in `core/settings/base.py`.
-3. Write the models, serializers and views, then add the routes to `core/urls.py`.
+3. Write the models, serializers and views, then add the routes to `v1` in `core/urls.py`.
 4. Run `make migrations` and `make migrate`.
 5. Add tests under `tests/` and run `make test`.
 
@@ -116,6 +137,7 @@ Run `make` to list all commands.
 | `make superuser` | Create an administrator |
 | `make test` | Run the tests |
 | `make lint` / `make format` | Check or fix the style |
+| `make schema` | Write the OpenAPI schema to `openapi.yml` |
 | `make env` | Create `.env` with random secrets |
 | `make prod-up` / `make prod-down` | Start or stop the production stack |
 
@@ -136,7 +158,7 @@ On a server with Docker:
 make env
 ```
 
-Edit `.env`: set `ALLOWED_HOSTS` and the email server. Then:
+Edit `.env`: set `ALLOWED_HOSTS`, `FRONTEND_URL` and the email server. Then:
 
 ```bash
 make prod-up
@@ -154,12 +176,14 @@ for you yet.
 
 - Production does not start with missing, short or placeholder secrets, or with
   `ALLOWED_HOSTS=*`.
-- No administrator is created unless you set `DJANGO_SUPERUSER_USERNAME`,
-  `DJANGO_SUPERUSER_EMAIL` and `DJANGO_SUPERUSER_PASSWORD`.
-- Registration is open to everyone. Remove the djoser routes from `core/urls.py` if
-  your API should not allow it.
+- No administrator is created unless you set `DJANGO_SUPERUSER_EMAIL` and
+  `DJANGO_SUPERUSER_PASSWORD`.
+- Registration is open to everyone. Set `REQUIRE_EMAIL_ACTIVATION=True` to have
+  addresses confirmed, or restrict `user_create` in the `PERMISSIONS` of djoser.
+- Login, registration and password reset are limited to 10 attempts per minute and
+  client address.
 - An access token works until it expires, 15 minutes by default, even after logout.
-  Logout revokes the refresh token.
+  Logout revokes the refresh token. Changing the password ends every session.
 - HTTPS is enforced. HSTS starts at one hour; raise `SECURE_HSTS_SECONDS` once you
   are sure that everything works over HTTPS.
 - If another proxy sits in front of nginx, make sure `X-Forwarded-Proto` still
@@ -169,7 +193,6 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
-- Custom user model, API versioning and throttling
 - Example app and a script that names the project
 - Request ids, structured logs, optional error tracking and metrics
 - Optional S3-compatible storage

@@ -1,84 +1,40 @@
-"""
-URL configuration.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.2/topics/http/urls/
-"""
+"""Routes. API endpoints belong to a version; add yours to ``v1``."""
 
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.http import JsonResponse
 from django.urls import include, path
-from django.views.decorators.http import require_http_methods
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularRedocView,
     SpectacularSwaggerView,
 )
-from rest_framework_simplejwt.views import (
-    TokenBlacklistView,
-    TokenObtainPairView,
-    TokenRefreshView,
-    TokenVerifyView,
-)
 
+from .views import api_root
 
-@require_http_methods(["GET"])
-def api_root(request):
-    """API root endpoint with available endpoints."""
-    return JsonResponse(
-        {
-            "message": f"Welcome to {settings.PROJECT_NAME} API",
-            "version": "1.0.0",
-            "endpoints": {
-                "auth": "/api/auth/",
-                "docs": "/api/docs/",
-                "health": "/health/ready/",
-                "admin": "/admin/",
-            },
-        }
-    )
-
+v1 = [
+    path("auth/", include("accounts.urls")),
+]
 
 urlpatterns = [
-    # Admin
     path("admin/", admin.site.urls),
-    # API root
-    path("api/", api_root, name="api_root"),
-    # Authentication
-    path(
-        "api/auth/",
-        include(
-            [
-                path("token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
-                path(
-                    "token/refresh/", TokenRefreshView.as_view(), name="token_refresh"
-                ),
-                path("token/verify/", TokenVerifyView.as_view(), name="token_verify"),
-                path(
-                    "token/blacklist/",
-                    TokenBlacklistView.as_view(),
-                    name="token_blacklist",
-                ),
-                path("", include("djoser.urls")),
-            ]
-        ),
-    ),
-    # API Documentation
-    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/", api_root, name="api-root"),
+    path("api/v1/", include((v1, "api"), namespace="v1")),
+    path("api/schema/", SpectacularAPIView.as_view(api_version="v1"), name="schema"),
     path(
         "api/docs/",
         SpectacularSwaggerView.as_view(url_name="schema"),
         name="swagger-ui",
     ),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
-    # Application URLs go here.
 ]
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += [path("__debug__/", include("debug_toolbar.urls"))]
+
+handler404 = "core.views.not_found"
+handler500 = "core.views.server_error"
 
 admin.site.site_header = f"{settings.PROJECT_NAME} administration"
 admin.site.site_title = f"{settings.PROJECT_NAME} admin"
