@@ -14,6 +14,7 @@ from .views import api_root
 
 v1 = [
     path("auth/", include("accounts.urls")),
+    path("notes/", include("notes.urls")),
 ]
 
 urlpatterns = [

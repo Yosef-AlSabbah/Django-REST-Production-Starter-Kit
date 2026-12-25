@@ -14,6 +14,7 @@ refuse to run with unsafe values.
 | Area | Included |
 | --- | --- |
 | API | Django 5.2 LTS, Django REST Framework, versioned routes, request limits, one response format for results and errors, and an OpenAPI schema that describes it |
+| Example | A small notes app with tests that shows ownership, filtering, search, pagination and a background task; one option removes it |
 | Accounts | Custom user model with email login, JWT access and refresh tokens with rotation and logout, registration, optional email confirmation, password reset |
 | Background work | Celery worker and scheduler, with working maintenance tasks |
 | Configuration | Typed environment variables; production reports every missing or placeholder secret and stops |
@@ -54,10 +55,16 @@ printed in the logs (`make logs`).
 1. Create your repository with
    [Use this template](https://github.com/Yosef-AlSabbah/Django-REST-Production-Starter-Kit/generate)
    and clone it.
-2. Set the name of your project. See
-   [Naming your project](docs/using-the-template.md#naming-your-project).
-3. Replace the files that describe this template rather than your project. See
-   [Files to replace](docs/using-the-template.md#files-to-replace).
+2. Name your project:
+
+   ```bash
+   python3 scripts/init_project.py "Order Service" --remove-example
+   ```
+
+   This sets the name everywhere and replaces the files that describe the template.
+   Leave out `--remove-example` to keep the notes app as a reference. See
+   [Using the template](docs/using-the-template.md) for the details.
+3. Review the changes with `git diff`, add your license, and commit.
 4. Run `make up` and `make test`.
 
 ## Project layout
@@ -71,7 +78,8 @@ core/                 Project package
   tasks.py            Shared Celery tasks
   urls.py             Routes
 config/               gunicorn and nginx configuration
-scripts/              Release, certificate and .env scripts
+notes/                Example app
+scripts/              Project name, release, certificate and .env scripts
 tests/                Test suite
 docs/                 Guides
 Dockerfile            Development and production images
@@ -123,7 +131,8 @@ Every response has the same shape. Lists add `meta.pagination`, and errors add
 4. Run `make migrations` and `make migrate`.
 5. Add tests under `tests/` and run `make test`.
 
-Celery finds tasks in `orders/tasks.py` by itself.
+The `notes` app shows each of these steps. Celery finds tasks in `orders/tasks.py` by
+itself.
 
 ## Commands
 
@@ -193,7 +202,6 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
-- Example app and a script that names the project
 - Request ids, structured logs, optional error tracking and metrics
 - Optional S3-compatible storage
 - Backups, a dev container and deployment guides

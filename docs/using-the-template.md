@@ -2,15 +2,24 @@
 
 ## Naming your project
 
-Two values name the project:
+Run this once, in a fresh copy:
+
+```bash
+python3 scripts/init_project.py "Order Service"
+```
+
+It needs only Python 3.9 or later. Two values name the project:
 
 - `PROJECT_NAME` is for people. It appears in the API documentation and the admin.
 - `PROJECT_SLUG` is for machines. It prefixes containers, volumes, images and cache
-  keys. Use lowercase letters, digits and hyphens.
+  keys. It is derived from the name; pass `--slug` to choose it yourself, for example
+  when the name is not written in Latin letters.
 
-Set both in `.env.example` and in `.env`, which `make env` creates from it. To change
-the defaults for everyone, replace `Django REST Starter` and `django-rest-starter`
-throughout the repository.
+| Option | Effect |
+| --- | --- |
+| `--slug order-service` | Use this slug |
+| `--remove-example` | Delete the `notes` app and its tests |
+| `--force` | Run even though there are uncommitted changes |
 
 Choose the slug before the first deployment. Changing it later starts the stack with
 new, empty volumes.
@@ -18,20 +27,26 @@ new, empty volumes.
 The Python package stays `core`. It is an internal name, and keeping it makes later
 changes to the template easier to compare.
 
-## Files to replace
+## What happens to each file
 
-A repository made from the template contains every file of the template. Some of them
-describe this project, not yours:
+The script handles the files that describe this template rather than your project:
 
-| File | What to do |
-| --- | --- |
-| `README.md` | Rewrite for your project |
-| `LICENSE` | Choose your own license. Keep the original MIT notice, for example as `LICENSE-TEMPLATE`, because your project contains code covered by it |
-| `CHANGELOG.md` | Empty it |
-| `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SUPPORT.md` | Edit or delete |
-| `SECURITY.md` | Edit. It tells people how to report vulnerabilities |
-| `.github/CODEOWNERS` | Replace the owner, or delete |
-| `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md` | Edit or delete |
+| File | Result | What you should do |
+| --- | --- | --- |
+| `README.md` | Replaced with a short one | Describe your project |
+| `CHANGELOG.md` | Emptied | |
+| `LICENSE` | Renamed to `LICENSE-TEMPLATE` | Add your own `LICENSE`. Keep the renamed file: the MIT license asks that its notice stays with the code |
+| `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` | Deleted | Write your own if the project is public |
+| `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/` | Deleted | Add your own if you use them |
+| `.github/workflows/template.yml`, `scripts/init_project.py` and its test | Deleted | |
+| This guide | Deleted | |
 
-Keep `.editorconfig`, `.pre-commit-config.yaml`, `.github/dependabot.yml` and
-`.github/workflows/`; they work in any repository made from the template.
+Everything else works unchanged in your project, including `.editorconfig`,
+`.pre-commit-config.yaml`, `.github/dependabot.yml`,
+`.github/PULL_REQUEST_TEMPLATE.md`, and the CI and security workflows.
+
+## Following later changes
+
+A project made from the template is a copy, without a link to it. Read the
+[changelog](../CHANGELOG.md) of the template from time to time, and apply entries marked
+Security.
