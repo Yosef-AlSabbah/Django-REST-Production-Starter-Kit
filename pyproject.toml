@@ -5,7 +5,7 @@ description = "Django REST Framework project template"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "celery[redis]>=5.5.3",
+    "celery[redis]>=5.7.0",
     "django>=5.2.3,<6.0",
     "django-cors-headers>=4.7.0",
     "django-filter>=25.1",
