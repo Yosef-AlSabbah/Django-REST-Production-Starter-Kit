@@ -1,6 +1,6 @@
 # Django REST Production Starter Kit
 
-[![CI](https://github.com/Yosef-AlSabbah/Django-REST-Production-Starter-Kit/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Yosef-AlSabbah/Django-REST-Production-Starter-Kit/actions/workflows/ci.yml)
+[![CI](https://github.com/Yosef-AlSabbah/django-rest-starter/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Yosef-AlSabbah/django-rest-starter/actions/workflows/ci.yml)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue)](pyproject.toml)
 [![Django 5.2 LTS](https://img.shields.io/badge/django-5.2%20LTS-0c4b33)](https://docs.djangoproject.com/en/5.2/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
@@ -55,7 +55,7 @@ editors that support it.
 ## After "Use this template"
 
 1. Create your repository with
-   [Use this template](https://github.com/Yosef-AlSabbah/Django-REST-Production-Starter-Kit/generate)
+   [Use this template](https://github.com/Yosef-AlSabbah/django-rest-starter/generate)
    and clone it.
 2. Name your project:
 
