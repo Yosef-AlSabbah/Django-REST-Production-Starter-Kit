@@ -2,11 +2,15 @@
 .env
 .env.*
 !.env.example
-*.key
-*.pem
+**/*.key
+**/*.pem
+acme
+certificates
+letsencrypt
 
 .git
 .github
+.devcontainer
 .venv
 .pytest_cache
 .ruff_cache

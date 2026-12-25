@@ -7,7 +7,7 @@ PROD := docker compose -f docker-compose.yml
 
 .DEFAULT_GOAL := help
 .PHONY: help up down logs shell migrate migrations superuser test lint format schema \
-	env prod-up prod-down prod-logs
+	env prod-up prod-down prod-logs backup
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -59,6 +59,9 @@ prod-up: ## Build and start the production stack
 
 prod-down: ## Stop the production stack
 	$(PROD) down
+
+backup: ## Back up the production database and uploads
+	scripts/backup.sh
 
 prod-logs: ## Follow the production logs
 	$(PROD) logs --follow

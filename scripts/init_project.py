@@ -23,6 +23,7 @@ TEMPLATE_SLUG = "django-rest-starter"
 TEMPLATE_DESCRIPTION = "Django REST Framework project template"
 
 NAMED_FILES = (
+    ".devcontainer/devcontainer.json",
     ".env",
     ".env.example",
     "core/settings/config.py",
