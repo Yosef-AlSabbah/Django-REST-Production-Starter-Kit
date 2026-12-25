@@ -16,7 +16,7 @@ dependencies = [
     "drf-spectacular[sidecar]>=0.30.0",
     "drf-standardized-responses>=0.1.4",
     "gunicorn>=25.1.0",
-    "psycopg[binary]>=3.2.9",
+    "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.10.0",
     "whitenoise[brotli]>=6.12.0",
 ]

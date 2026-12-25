@@ -6,7 +6,7 @@ updates:
       interval: weekly
     groups:
       python:
-        update-types: [minor, patch]
+        patterns: ["*"]
     ignore:
       # The project follows the Django long-term support releases.
       - dependency-name: django
@@ -25,12 +25,21 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      images:
+        patterns: ["*"]
     ignore:
       # A new major version of PostgreSQL needs a data migration.
       - dependency-name: postgres
         update-types: ["version-update:semver-major"]
+      # Stable series of nginx have an even minor version; update them by hand.
+      - dependency-name: nginx
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
