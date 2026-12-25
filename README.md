@@ -202,7 +202,7 @@ from core.tasks import send_email_task
 send_email_task.delay(
     subject="Welcome!",
     message="Welcome to our platform",
-    recipient_list=["user@example.com"]
+    recipient_list=["user@example.com"],
 )
 ```
 

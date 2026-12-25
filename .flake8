@@ -1,6 +1,0 @@
-[flake8]
-max-line-length = 88
-extend-ignore = E203, W503
-exclude = .git, .venv, migrations
-per-file-ignores =
-    core/settings/*.py: F401, F403, F405, E501
