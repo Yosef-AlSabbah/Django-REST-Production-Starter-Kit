@@ -5,7 +5,7 @@ on:
     - cron: "17 4 * * 1"
   pull_request:
     paths:
-      - .github/workflows/security.yml
+      - .github/workflows/**
       - Dockerfile
       - uv.lock
   workflow_dispatch:
@@ -30,6 +30,21 @@ jobs:
       - run: pipx install "uv==$UV_VERSION"
       - run: uv export --frozen --all-extras --no-dev --no-emit-project --output-file requirements.txt --quiet
       - run: uvx pip-audit==2.10.1 --requirement requirements.txt --disable-pip
+
+  changes:
+    name: Dependency review
+    # Private repositories need a paid plan for this. Remove the second condition
+    # if yours has one.
+    if: ${{ github.event_name == 'pull_request' && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
 
   image:
     name: Production image
