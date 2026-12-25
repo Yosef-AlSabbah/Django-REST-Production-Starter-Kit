@@ -1,1 +1,1 @@
-from .base import *
+"""Settings package. Select an environment module explicitly."""

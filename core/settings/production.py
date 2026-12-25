@@ -1,75 +1,31 @@
-"""
-Production settings.
-
-This module contains production-specific settings that override
-the base settings for secure and optimized production deployment.
-"""
+"""Production. Refuses to start with missing or placeholder secrets."""
 
 from .base import *
+from .config import settings
 
-# Production Security Settings
-DEBUG = False
+settings.assert_production_ready()
 
-# Security Middleware
-SECURE_SSL_REDIRECT = True
+# HTTPS. The reverse proxy must overwrite X-Forwarded-Proto on every request.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-SECURE_HSTS_SECONDS = 31536000  # 1 year
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-SECURE_HSTS_PRELOAD = True
-SECURE_CONTENT_TYPE_NOSNIFF = True
-SECURE_BROWSER_XSS_FILTER = True
-X_FRAME_OPTIONS = "DENY"
+SECURE_SSL_REDIRECT = settings.SECURE_SSL_REDIRECT
+SECURE_HSTS_SECONDS = settings.SECURE_HSTS_SECONDS
+SECURE_HSTS_INCLUDE_SUBDOMAINS = settings.SECURE_HSTS_INCLUDE_SUBDOMAINS
+SECURE_HSTS_PRELOAD = settings.SECURE_HSTS_PRELOAD
 
-# Session Security
+# These two affect every subdomain and are slow to undo, so they are opt-in
+# (security.W005 and security.W021).
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+
 SESSION_COOKIE_SECURE = True
-SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = "Strict"
 CSRF_COOKIE_SECURE = True
-CSRF_COOKIE_HTTPONLY = True
 
-# Database Optimization for Production
-DATABASES["default"]["CONN_MAX_AGE"] = 600
-DATABASES["default"]["OPTIONS"].update(
-    {
-        "connect_timeout": 10,
-        "options": "-c default_transaction_isolation=read_committed",
-    }
-)
+DATABASES["default"]["CONN_MAX_AGE"] = 60
 
-# Disable Debug Toolbar in Production
-if "debug_toolbar" in INSTALLED_APPS:
-    INSTALLED_APPS.remove("debug_toolbar")
-
-if "debug_toolbar.middleware.DebugToolbarMiddleware" in MIDDLEWARE:
-    MIDDLEWARE.remove("debug_toolbar.middleware.DebugToolbarMiddleware")
-
-# CORS Settings for Production
-CORS_ALLOW_ALL_ORIGINS = False
-
-# Email Configuration for Production
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-
-# Static Files Optimization
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
-
-# Cache Optimization
-CACHES["default"]["TIMEOUT"] = 900  # 15 minutes in production
-CACHES["default"]["OPTIONS"]["CONNECTION_POOL_KWARGS"]["max_connections"] = 100
-
-# Celery Production Settings
-CELERY_WORKER_PREFETCH_MULTIPLIER = 1
-CELERY_TASK_ACKS_LATE = True
-CELERY_WORKER_DISABLE_RATE_LIMITS = False
-
-# Production Logging
-LOGGING["handlers"]["file"] = {
-    "class": "logging.handlers.RotatingFileHandler",
-    "filename": "/app/logs/django.log",
-    "maxBytes": 1024 * 1024 * 100,  # 100MB
-    "backupCount": 5,
-    "formatter": "verbose",
+STORAGES["staticfiles"] = {
+    "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
 }
 
-LOGGING["loggers"]["django"]["handlers"] = ["console", "file"]
-LOGGING["loggers"]["celery"]["handlers"] = ["console", "file"]
-LOGGING["root"]["handlers"] = ["console", "file"]
+# A task is acknowledged after it finishes, so a lost worker does not lose it.
+# Tasks must therefore be safe to run twice.
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True

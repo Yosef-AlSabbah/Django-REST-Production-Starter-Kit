@@ -1,25 +1,59 @@
 """
-Configuration using pydantic-settings.
+Typed configuration read from environment variables.
 
-This module defines environment variables and configuration settings
-for the application using the pydantic-settings library. It provides
-type-safe configuration management with validation and environment
-variable parsing capabilities.
+Values come from the process environment first and then from a ``.env`` file in
+the project root. No secret has a usable default: development and test settings
+supply their own throwaway values, and production settings call
+:meth:`Settings.assert_production_ready`, which refuses to start when a value is
+missing or is a known placeholder.
 """
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+import json
+from pathlib import Path
+from typing import Annotated, Any, Literal
+
+from django.core.exceptions import ImproperlyConfigured
+from pydantic import BeforeValidator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+MIN_SECRET_KEY_LENGTH = 50
+MIN_PASSWORD_LENGTH = 12
+PLACEHOLDER_MARKERS = ("change-me", "changeme", "insecure", "placeholder", "your-")
+KNOWN_DEFAULTS = {"password", "postgres", "redis", "secret", "admin"}
+
+
+def parse_list(value: Any) -> Any:
+    """Accept ``a,b`` as well as ``["a", "b"]`` for list settings."""
+    if not isinstance(value, str):
+        return value
+    value = value.strip()
+    if value.startswith("["):
+        return json.loads(value)
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+StringList = Annotated[list[str], NoDecode, BeforeValidator(parse_list)]
+
+
+def is_placeholder(value: str) -> bool:
+    """Return whether a secret is empty or an obvious example value."""
+    lowered = value.strip().lower()
+    return (
+        not lowered
+        or lowered in KNOWN_DEFAULTS
+        or any(marker in lowered for marker in PLACEHOLDER_MARKERS)
+    )
 
 
 class Settings(BaseSettings):
-    """
-    Application settings class that inherits from BaseSettings.
-    This class defines the configuration settings for the application.
-    """
+    """Environment variables understood by the project."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",  # Path to the environment file
-        env_file_encoding="utf-8",  # Encoding for the environment file
-        case_sensitive=True,  # Make environment variable names case-sensitive
+        env_file=BASE_DIR / ".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
         extra="ignore",
     )
 
@@ -27,61 +61,84 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Django REST Starter"
     PROJECT_SLUG: str = "django-rest-starter"
 
-    # Django Core Settings
-    DEBUG: bool = False
-    SECRET_KEY: str = "your-super-secret-key-change-in-production"
-    ALLOWED_HOSTS: list[str] = ["*"]
+    # Django
+    SECRET_KEY: str = ""
+    ALLOWED_HOSTS: StringList = []
+    CSRF_TRUSTED_ORIGINS: StringList = []
+    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024
 
-    # CORS Settings
-    CORS_ALLOWED_ORIGINS: list[str] = [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ]
-    CORS_ALLOW_CREDENTIALS: bool = True
+    # HTTPS
+    SECURE_SSL_REDIRECT: bool = True
+    SECURE_HSTS_SECONDS: int = 60 * 60
+    SECURE_HSTS_INCLUDE_SUBDOMAINS: bool = False
+    SECURE_HSTS_PRELOAD: bool = False
 
-    # Django Debug Toolbar Settings
-    INTERNAL_IPS: list[str] = ["127.0.0.1", "localhost"]
+    # CORS
+    CORS_ALLOWED_ORIGINS: StringList = []
+    CORS_ALLOW_CREDENTIALS: bool = False
 
-    # Redis Configuration
-    REDIS_HOST: str = "redis"
+    # PostgreSQL
+    POSTGRES_DB: str = "app"
+    POSTGRES_USER: str = "app"
+    POSTGRES_PASSWORD: str = ""
+    POSTGRES_HOST: str = "localhost"
+    POSTGRES_PORT: int = 5432
+    POSTGRES_SSLMODE: Literal[
+        "disable", "allow", "prefer", "require", "verify-ca", "verify-full"
+    ] = "prefer"
+
+    # Redis
+    REDIS_HOST: str = "localhost"
     REDIS_PORT: int = 6379
-    REDIS_PASSWORD: str = "app_redis_password"
-
-    # Cache Configuration
+    REDIS_PASSWORD: str = ""
+    REDIS_SSL: bool = False
     CACHE_DB_INDEX: int = 0
-
-    # Celery Configuration
     CELERY_BROKER_DB_INDEX: int = 1
     CELERY_RESULT_BACKEND_DB_INDEX: int = 2
-    CELERY_TASK_SERIALIZER: str = "json"
-    CELERY_RESULT_SERIALIZER: str = "json"
-    CELERY_ACCEPT_CONTENT: list[str] = ["json"]
-    CELERY_TIMEZONE: str = "UTC"
-    CELERY_ENABLE_UTC: bool = True
 
-    # PostgreSQL Database Configuration
-    POSTGRES_NAME: str = "app"
-    POSTGRES_USER: str = "app"
-    POSTGRES_PASSWORD: str = "app_password"
-    POSTGRES_HOST: str = "db"
-    POSTGRES_PORT: int = 5432
-
-    # File Upload Settings
-    MAX_UPLOAD_SIZE: int = 100 * 1024 * 1024  # 100MB
-
-    # Security Settings
-    SECURE_BROWSER_XSS_FILTER: bool = True
-    SECURE_CONTENT_TYPE_NOSNIFF: bool = True
-    X_FRAME_OPTIONS: str = "DENY"
-
-    # Email Configuration (for production)
-    EMAIL_BACKEND: str = "django.core.mail.backends.console.EmailBackend"
-    EMAIL_HOST: str = ""
+    # Email
+    EMAIL_BACKEND: str = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST: str = "localhost"
     EMAIL_PORT: int = 587
     EMAIL_USE_TLS: bool = True
     EMAIL_HOST_USER: str = ""
     EMAIL_HOST_PASSWORD: str = ""
     DEFAULT_FROM_EMAIL: str = "noreply@example.com"
+
+    def production_problems(self) -> list[str]:
+        """Describe every value that is unsafe to run with in production."""
+        problems = []
+        if is_placeholder(self.SECRET_KEY):
+            problems.append("SECRET_KEY is missing or still a placeholder.")
+        elif len(self.SECRET_KEY) < MIN_SECRET_KEY_LENGTH:
+            problems.append(
+                f"SECRET_KEY must have at least {MIN_SECRET_KEY_LENGTH} characters."
+            )
+        for name in ("POSTGRES_PASSWORD", "REDIS_PASSWORD"):
+            value = getattr(self, name)
+            if is_placeholder(value):
+                problems.append(f"{name} is missing or still a placeholder.")
+            elif len(value) < MIN_PASSWORD_LENGTH:
+                problems.append(
+                    f"{name} must have at least {MIN_PASSWORD_LENGTH} characters."
+                )
+        if not self.ALLOWED_HOSTS:
+            problems.append("ALLOWED_HOSTS must list the hosts the API serves.")
+        elif "*" in self.ALLOWED_HOSTS:
+            problems.append("ALLOWED_HOSTS must not contain '*'.")
+        return problems
+
+    def assert_production_ready(self) -> None:
+        """Raise ``ImproperlyConfigured`` listing all unsafe values at once."""
+        problems = self.production_problems()
+        if problems:
+            details = "\n".join(f"  - {problem}" for problem in problems)
+            raise ImproperlyConfigured(
+                "Refusing to start with production settings:\n"
+                f"{details}\n"
+                "Set these values in the environment or in .env."
+            )
 
 
 settings = Settings()

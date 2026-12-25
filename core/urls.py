@@ -17,6 +17,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 from rest_framework_simplejwt.views import (
+    TokenBlacklistView,
     TokenObtainPairView,
     TokenRefreshView,
     TokenVerifyView,
@@ -69,8 +70,12 @@ urlpatterns = [
                     "token/refresh/", TokenRefreshView.as_view(), name="token_refresh"
                 ),
                 path("token/verify/", TokenVerifyView.as_view(), name="token_verify"),
+                path(
+                    "token/blacklist/",
+                    TokenBlacklistView.as_view(),
+                    name="token_blacklist",
+                ),
                 path("", include("djoser.urls")),
-                path("", include("djoser.urls.jwt")),
             ]
         ),
     ),
@@ -85,19 +90,10 @@ urlpatterns = [
     # Application URLs go here.
 ]
 
-# Serve media files in development
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+    urlpatterns += [path("__debug__/", include("debug_toolbar.urls"))]
 
-    # Debug Toolbar
-    import debug_toolbar
-
-    urlpatterns = [
-        path("__debug__/", include(debug_toolbar.urls)),
-    ] + urlpatterns
-
-# Custom admin configuration
 admin.site.site_header = f"{settings.PROJECT_NAME} administration"
 admin.site.site_title = f"{settings.PROJECT_NAME} admin"
 admin.site.index_title = "Site administration"

@@ -1,119 +1,20 @@
-"""
-Development settings.
-
-This module contains development-specific settings that override
-the base settings for local development with enhanced debugging.
-"""
+"""Local development. Works without a ``.env`` file; never use it in public."""
 
 from .base import *
 
-# Development Settings
 DEBUG = True
+SECRET_KEY = SECRET_KEY or "insecure-key-for-local-development-only-do-not-deploy"
 ALLOWED_HOSTS = ["*"]
-
-# Development Database (PostgreSQL in Docker)
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": "app_dev",
-        "USER": "app",
-        "PASSWORD": "dev_password",
-        "HOST": "db",
-        "PORT": "5432",
-    }
-}
-
-
-# Redis Settings for Development
-def get_redis_url_dev(db_index: int) -> str:
-    """Generate Redis URL for development environment."""
-    return f"redis://:dev_redis_password@redis:6379/{db_index}"
-
-
-# Override Redis configuration for development
-CACHES = {
-    "default": {
-        "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": get_redis_url_dev(db_index=0),
-        "OPTIONS": {
-            "CLIENT_CLASS": "django_redis.client.DefaultClient",
-        },
-        "KEY_PREFIX": f"{PROJECT_SLUG}-dev",
-        "TIMEOUT": 60,  # Short timeout for development
-    }
-}
-
-# Celery Settings for Development
-CELERY_BROKER_URL = get_redis_url_dev(db_index=1)
-CELERY_RESULT_BACKEND = get_redis_url_dev(db_index=2)
-CELERY_TASK_ALWAYS_EAGER = False  # Set to True to run tasks synchronously
-CELERY_TASK_EAGER_PROPAGATES = True
-
-# CORS Settings for Development
 CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOW_CREDENTIALS = True
 
-# Static files - fix for development
-STATICFILES_DIRS = []  # Remove non-existent /app/static directory
-STATIC_ROOT = "/app/staticfiles"
-STATIC_URL = "/static/"
-
-# Media files
-MEDIA_ROOT = "/app/media"
-MEDIA_URL = "/media/"
-
-# Development-specific apps (commented out to avoid django_extensions error)
-# DEV_APPS = [
-#     "django_extensions",  # Additional Django extensions for development
-# ]
-# INSTALLED_APPS += DEV_APPS
-
-# Email Backend for Development
+# Messages are printed to the log of the process that sends them.
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
-# Development Logging - Less verbose
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "simple": {
-            "format": "{levelname} {asctime} {module} {message}",
-            "style": "{",
-        },
-    },
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-            "formatter": "simple",
-        },
-    },
-    "root": {
-        "handlers": ["console"],
-        "level": "INFO",  # Changed from DEBUG to reduce verbosity
-    },
-    "loggers": {
-        "django": {
-            "handlers": ["console"],
-            "level": "INFO",  # Changed from DEBUG
-            "propagate": False,
-        },
-        "django.db.backends": {
-            "handlers": ["console"],
-            "level": "WARNING",  # Suppress SQL query logs
-            "propagate": False,
-        },
-    },
-}
-
-# Django Debug Toolbar Settings
-DEBUG_TOOLBAR_CONFIG = {
-    "DISABLE_PANELS": [
-        "debug_toolbar.panels.redirects.RedirectsPanel",
-    ],
-    "SHOW_TEMPLATE_CONTEXT": True,
-}
-
-# Disable security features for development
-SECURE_SSL_REDIRECT = False
-SESSION_COOKIE_SECURE = False
-CSRF_COOKIE_SECURE = False
+INSTALLED_APPS += ["debug_toolbar"]
+MIDDLEWARE.insert(
+    MIDDLEWARE.index("corsheaders.middleware.CorsMiddleware"),
+    "debug_toolbar.middleware.DebugToolbarMiddleware",
+)
+# In a container the browser reaches Django from the bridge address, so
+# INTERNAL_IPS cannot identify it.
+DEBUG_TOOLBAR_CONFIG = {"SHOW_TOOLBAR_CALLBACK": lambda request: DEBUG}
